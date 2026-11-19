@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# PreToolUse guard untuk agent `auditor` (dipakai skill `/audit`).
+# Didaftarkan di .claude/settings.json, tetapi HANYA aktif saat tool dipanggil oleh
+# subagent `auditor` (field `agent_type` di input hook). Sesi utama tidak terpengaruh.
+# Menegakkan mode read-only pada Bash dengan ALLOWLIST perintah + DENYLIST flag tulis.
+# Exit 2 = perintah diblokir (alasan dikirim ke Claude lewat stderr).
+# Fail-closed di dalam auditor: jika input tidak bisa diparse, perintah diblokir.
+
+set -u
+
+input="$(cat)"
+
+# Bukan agent auditor → tidak diawasi.
+printf '%s' "$input" | grep -Eq '"agent_type"[[:space:]]*:[[:space:]]*"auditor"' || exit 0
+
+if command -v jq >/dev/null 2>&1; then
+  tool="$(printf '%s' "$input" | jq -r '.tool_name // ""' 2>/dev/null)" || tool=""
+  cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // ""' 2>/dev/null)" || cmd=""
+elif command -v python3 >/dev/null 2>&1; then
+  tool="$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_name",""))' 2>/dev/null)" || tool=""
+  cmd="$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null)" || cmd=""
+else
+  echo "audit-guard: jq/python3 tidak tersedia; Bash diblokir (fail-closed)." >&2
+  exit 2
+fi
+
+block() {
+  echo "Diblokir oleh audit-guard (read-only): $1" >&2
+  echo "Perintah: ${cmd:-<tidak terbaca>}" >&2
+  echo "Catat di bagian Keterbatasan jika perintah ini memang dibutuhkan." >&2
+  exit 2
+}
+
+# Input tidak terbaca → blokir (fail-closed). Tool selain Bash → lewati.
+[ -n "$tool" ] || block "input hook tidak bisa diparse"
+[ "$tool" = "Bash" ] || exit 0
+
+[ -n "$cmd" ] || block "perintah kosong / tidak terbaca"
+
+# 1) Satu perintah saja: tanpa chaining, pipe, redirect, substitusi, atau baris baru.
+case "$cmd" in
+  *$'\n'*|*';'*|*'&'*|*'|'*|*'<'*|*'>'*|*'`'*|*'$('*|*'${'*)
+    block "chaining/pipe/redirect/substitusi tidak diizinkan" ;;
+esac
+
+# Normalisasi spasi di awal, dan buang `git -C <path>` agar subkomando git tetap dicek.
+c="${cmd#"${cmd%%[![:space:]]*}"}"
+c="$(printf '%s' "$c" | sed -E 's/^git +-C +("[^"]*"|'"'"'[^'"'"']*'"'"'|[^ ]+) +/git /')"
+
+# 2) Allowlist prefix perintah (cocok sebagai kata utuh).
+allowed='^(git (status|diff|log|show|ls-files|rev-parse|merge-base|blame|branch --show-current)'
+allowed+='|php -l|node --check|php artisan test|php spark test|(\./)?vendor/bin/(phpunit|pest|phpstan|psalm)'
+allowed+='|composer audit'
+allowed+='|npx --no-install (tsc --noEmit|eslint|jest|vitest run|astro check)'
+allowed+='|npm audit'
+allowed+='|pytest|python3? -m pytest|(\./)?\.venv/bin/(pytest|ruff check|mypy|pip-audit)|ruff check|mypy|pip-audit'
+allowed+='|flutter (test|analyze) --no-pub|dart analyze'
+allowed+='|GOPROXY=off go (test|vet)|govulncheck'
+allowed+='|cargo (test|clippy) --offline|cargo audit'
+allowed+='|(\./)?gradlew test --offline|mvn -o test|dotnet test --no-restore'
+allowed+='|bundle exec (rspec|rubocop)|swift test --disable-automatic-resolution|mix test'
+allowed+='|gitleaks (detect|git|dir) .*--redact'
+allowed+=')( |$)'
+
+printf '%s' "$c" | grep -Eq -- "$allowed" || block "perintah di luar allowlist audit"
+
+# 3) Denylist flag yang menulis file / mengubah state.
+deny='(^| )('
+deny+='--fix[a-z-]*|--write|--output[= ]?|-o|--out[a-z-]*|--update[a-zA-Z-]*|-u|--ci-update'
+deny+='|--coverage[a-zA-Z-]*|--cov[a-z-]*|-coverprofile.*|--collect.*|--log-[a-z]+.*|--junit[a-z-]*|--report[a-z-]*'
+deny+='|-r|--report-path.*|--baseline.*|--generate-baseline.*|--set-baseline.*|--alter|--update-goldens'
+deny+='|--ext-diff|--textconv|-a|-A|--auto-correct[a-z-]*|--snapshot-update|--save[a-z-]*|--force'
+deny+='|fix|format|fmt|install|add|remove|update|upgrade|tidy|get|restore'
+deny+=')(=| |$)'
+
+# `git status -uall` dan `-uno` diperbolehkan; `-u` polos (vitest/jest update snapshot) tidak.
+check="$(printf '%s' "$c" | sed -E 's/ -u(all|no|normal)( |$)/ \2/g')"
+# Subkomando `npm audit` wajib tanpa `fix`; ditangani denylist (`fix`).
+printf '%s' "$check" | grep -Eq -- "$deny" && block "flag/subkomando yang menulis file atau mengubah dependency"
+
+exit 0
