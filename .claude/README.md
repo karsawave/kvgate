@@ -15,11 +15,29 @@ Skill audit kode **read-only** untuk security, bug, data integrity, performance,
 
 Hasilnya berupa laporan dengan verdict **BLOCK / FIX BEFORE MERGE / OK WITH NOTES**, berisi temuan `file:line`, skenario gagal, status CONFIRMED/PLAUSIBLE, arah fix, dan test yang disarankan.
 
-## Komponen
+## Portabel untuk semua AI builder (standar Agent Skills)
+
+Skill kanonik ada di `.agents/skills/audit/` dan mengikuti spesifikasi [Agent Skills](https://agentskills.io/specification): frontmatter standar (`name`, `description`, `license`, `compatibility`, `metadata`), `SKILL.md` ringkas, dan detail di `references/` yang dimuat sesuai kebutuhan (progressive disclosure).
+
+```
+.agents/skills/audit/
+├── SKILL.md              # alur kerja, aturan temuan, verdict
+└── references/
+    ├── scope.md          # menentukan target audit
+    ├── safety.md         # aturan read-only, file terlarang, perintah yang diizinkan
+    ├── checklist.md      # 7 dimensi + pemeriksaan per bahasa
+    └── report.md         # format laporan + contoh temuan
+```
+
+Pemakaian di tool lain: salin/symlink folder `audit/` ke lokasi skill tool tersebut (mis. `.agents/skills/` untuk Codex/agent yang membaca lokasi itu, `.github/skills/` untuk Copilot, `.gemini/skills/`, `.cursor/skills/`), atau tunjuk langsung `SKILL.md`. Di tool tanpa hook, aturan read-only hanya dipatuhi lewat instruksi, jadi jalankan di sandbox/izin read-only bila memungkinkan.
+
+Validasi format: `npx skills-ref validate .agents/skills/audit` (opsional).
+
+## Komponen Claude Code
 
 | File | Fungsi |
 |---|---|
-| `skills/audit/SKILL.md` | Instruksi audit, scope, aturan temuan, dan format laporan. Berjalan di subagent terpisah (`context: fork`). |
+| `skills/audit/SKILL.md` | Wrapper tipis: field khusus Claude (`context: fork`, `agent`, `allowed-tools`, `disable-model-invocation`) lalu mendelegasikan ke skill kanonik. |
 | `agents/auditor.md` | Subagent dengan tool terbatas: `Read`, `Grep`, `Glob`, `Bash` (tanpa Write/Edit). |
 | `hooks/audit-guard.sh` | Hook `PreToolUse`: hanya aktif untuk agent `auditor`. Allowlist perintah test/analyzer/git read-only, memblokir flag tulis (`--fix`, `-u`, `--output`, `--coverage`…), install dependency, `npm run`, dan chaining/pipe/redirect. |
 | `settings.json` | Mendaftarkan hook + deny rule `Read` untuk file secret (`.env`, `*.pem`, `*.key`, credential, dll.). |
@@ -36,7 +54,7 @@ Hook didaftarkan di `settings.json` (bukan di frontmatter skill/agent) karena ho
 - Audit oleh AI tidak menjamin kode bebas bug; tetap pakai CI, code review manusia, dan monitoring production.
 
 ## Menambah tool baru
-Tambahkan perintahnya di dua tempat: `allowed-tools` pada `skills/audit/SKILL.md` dan regex `allowed` di `hooks/audit-guard.sh`. Uji hook secara manual:
+Tambahkan perintahnya di tiga tempat: tabel di `.agents/skills/audit/references/safety.md`, `allowed-tools` pada `skills/audit/SKILL.md`, dan regex `allowed` di `hooks/audit-guard.sh`. Uji hook secara manual:
 
 ```bash
 echo '{"agent_type":"auditor","tool_name":"Bash","tool_input":{"command":"npx --no-install eslint --fix ."}}' | .claude/hooks/audit-guard.sh; echo "exit=$?"
