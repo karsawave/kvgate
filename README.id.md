@@ -1,0 +1,143 @@
+# audit — Agent Skill Audit Kode Read-only
+
+[English](README.md) | **Bahasa Indonesia**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-blue)](https://agentskills.io/specification)
+
+Skill audit kode yang ketat dan **read-only** untuk AI coding agent. Skill ini memeriksa perubahan kode (atau seluruh repo) dari sisi security, bug logika, integritas data, performance, kualitas test, dependency, dan kesiapan production, lalu memberi verdict yang jelas: **BLOCK**, **FIX BEFORE MERGE**, atau **OK WITH NOTES**.
+
+Skill ini mengikuti format terbuka [Agent Skills](https://agentskills.io/specification), sehingga bisa dipakai di AI builder apa pun yang mendukung skill (Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor, dan lainnya).
+
+> Laporan audit ditulis dalam **Bahasa Indonesia** secara default.
+
+## Daftar isi
+- [Fitur](#fitur)
+- [Struktur repo](#struktur-repo)
+- [Instalasi](#instalasi)
+- [Cara pakai](#cara-pakai)
+- [Contoh hasil](#contoh-hasil)
+- [Model keamanan](#model-keamanan)
+- [Kustomisasi](#kustomisasi)
+- [Keterbatasan](#keterbatasan)
+- [Lisensi](#lisensi)
+
+## Fitur
+- **Semua bahasa:** PHP, JS/TS, Python, Dart/Flutter, Go, Rust, Java/Kotlin, C#, Ruby, Swift, Elixir, SQL, Docker/CI.
+- **7 area audit:** logika dan edge case, integritas data, security (OWASP Top 10 + API), performance, kualitas test, dependency dan supply chain, kesiapan production.
+- **Temuan berbasis bukti:** setiap temuan punya `file:line`, skenario gagal yang konkret, status `CONFIRMED`/`PLAUSIBLE`, dan arah perbaikan 1–2 baris.
+- **Langkah membantah diri sendiri:** agent mencoba membuktikan setiap temuannya salah sebelum melaporkannya, sehingga false positive berkurang.
+- **Read-only:** tidak pernah mengubah file, menginstal dependency, atau membaca secret.
+- **Progressive disclosure:** `SKILL.md` ringkas, detail dimuat dari `references/` hanya saat dibutuhkan.
+
+## Struktur repo
+```
+.agents/skills/audit/          # Skill utama, portabel (berlaku di semua tool)
+├── SKILL.md                   # Alur kerja, aturan temuan, verdict
+└── references/
+    ├── scope.md               # Cara menentukan target audit
+    ├── safety.md              # Aturan read-only dan perintah yang diizinkan
+    ├── checklist.md           # 7 area audit + pemeriksaan per bahasa
+    └── report.md              # Format laporan + contoh temuan
+.claude/                       # Tambahan opsional untuk Claude Code
+├── skills/audit/SKILL.md      # Pembungkus tipis: fork context, agent auditor, allowed-tools
+├── agents/auditor.md          # Subagent yang dibatasi ke Read, Grep, Glob, Bash
+├── hooks/audit-guard.sh       # Hook PreToolUse yang memblokir perintah tulis/instal
+└── settings.json              # Mendaftarkan hook, menolak pembacaan file secret
+```
+
+## Instalasi
+
+### AI builder apa pun
+Salin atau symlink `.agents/skills/audit/` ke folder skill yang dibaca tool kamu:
+
+| Tool | Folder skill project |
+|---|---|
+| Codex dan agent lain yang membaca `.agents` | `.agents/skills/audit/` (langsung jalan) |
+| GitHub Copilot | `.github/skills/audit/` |
+| Gemini CLI | `.gemini/skills/audit/` |
+| Cursor | `.cursor/skills/audit/` |
+| Tool lain | Arahkan tool ke `SKILL.md`, atau tempel isinya sebagai instruksi |
+
+Nama folder bisa berbeda antar tool dan versi, jadi cek dokumentasi tool kamu.
+
+```bash
+# Contoh: salin ke project lain untuk GitHub Copilot
+mkdir -p /path/ke/project/.github/skills
+cp -r .agents/skills/audit /path/ke/project/.github/skills/
+```
+
+### Claude Code (setup lengkap dengan penegakan aturan)
+Salin `.agents/` dan `.claude/` ke root project. Ini menambahkan perintah `/audit`, subagent `auditor` yang terisolasi, dan hook penjaga.
+
+Kebutuhan: `git`, `bash`, dan `jq` (atau `python3`) untuk hook. Di Windows, jalankan Claude Code dari Git Bash atau WSL.
+
+### Validasi skill (opsional)
+```bash
+npx skills-ref validate .agents/skills/audit
+```
+
+## Cara pakai
+
+### Claude Code
+| Perintah | Yang diaudit |
+|---|---|
+| `/audit` | Perubahan kerja: `git diff HEAD` + file untracked |
+| `/audit full` | Seluruh repo (file berisiko tinggi didahulukan) |
+| `/audit src/api` | Perubahan di path itu; jika tidak ada, seluruh isi path |
+| `/audit main` | Branch saat ini terhadap `main` + perubahan yang belum di-commit |
+| `/audit main..feature` | Range commit |
+| `/audit a1b2c3d` | Satu commit |
+
+### Agent lain
+Minta dengan bahasa biasa. Deskripsi skill memberi tahu agent kapan harus memuatnya:
+
+- "Audit perubahan kerja saya."
+- "Lakukan security review branch ini terhadap main."
+- "Audit folder `src/payments` sebelum deploy."
+- "Cek bug di commit a1b2c3d."
+
+### Mengganti bahasa laporan
+Format laporan ada di `.agents/skills/audit/references/report.md`. Untuk laporan berbahasa Inggris, tambahkan "write the report in English" di permintaan, atau ubah baris pertama `report.md` dan terjemahkan judul-judulnya.
+
+## Contoh hasil
+```markdown
+**Verdict:** BLOCK
+**Scope:** mode diff — git diff HEAD (3 file)
+**Stack terdeteksi:** PHP 8.3, Laravel 11
+**Tool dijalankan:** vendor/bin/phpunit — 42 pass, 1 fail; composer audit — 0 advisory
+
+### [CRITICAL] wajib diperbaiki sebelum merge/deploy
+- `app/Http/Controllers/OrderController.php:42` — Order diambil tanpa cek kepemilikan.
+  - Skenario: user A memanggil `GET /orders/{id}` dengan id milik user B → data order B terbaca.
+  - Status: CONFIRMED
+  - Arah fix: tambahkan `$this->authorize('view', $order)` atau scope query ke `auth()->id()`.
+```
+
+## Model keamanan
+| Lapisan | Claude Code | Tool lain |
+|---|---|---|
+| Instruksi di `SKILL.md` + `references/safety.md` | ✅ | ✅ |
+| Subagent terisolasi tanpa tool Write/Edit | ✅ | tergantung tool |
+| Hook `audit-guard` yang memblokir perintah tulis/instal/berantai | ✅ | ❌ |
+| Deny rule untuk file secret | ✅ | pakai pengaturan ignore/izin di tool kamu |
+
+Di tool tanpa hook, perilaku read-only hanya bergantung pada kepatuhan agent terhadap instruksi. Jika bisa, jalankan audit di sandbox atau dengan mode izin read-only / minta konfirmasi sebelum bertindak.
+
+## Kustomisasi
+- **Menambah perintah test/analyzer:** perbarui tabel di `references/safety.md`, daftar `allowed-tools` di `.claude/skills/audit/SKILL.md`, dan regex `allowed` di `.claude/hooks/audit-guard.sh`.
+- **Menambah pemeriksaan bahasa:** tambahkan di `references/checklist.md`.
+- **Menguji hook:**
+  ```bash
+  echo '{"agent_type":"auditor","tool_name":"Bash","tool_input":{"command":"npx --no-install eslint --fix ."}}' | .claude/hooks/audit-guard.sh; echo "exit=$?"
+  ```
+  Exit `2` = diblokir, `0` = diizinkan.
+
+## Keterbatasan
+- Test dan linter **mengeksekusi kode project** (`conftest.py`, bootstrap PHPUnit, config ESLint/Jest, `build.rs`). Audit kode yang tidak tepercaya di dalam container atau sandbox.
+- Test yang menyentuh database hanya dijalankan jika konfigurasi test jelas memakai database terpisah.
+- Dependency tidak pernah diunduh. Tool yang butuh dependency yang belum terpasang dilewati dan dicatat di bagian Keterbatasan laporan.
+- Audit oleh AI tidak membuktikan kode bebas bug. Tetap gunakan CI, code review manusia, dan monitoring production.
+
+## Lisensi
+[MIT](LICENSE) © 2026 Roma
