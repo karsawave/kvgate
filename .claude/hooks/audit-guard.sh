@@ -69,10 +69,12 @@ esac
 #     perintah apa pun, karena Bash melewati deny rule `Read(...)` di settings.json.
 for tok in $c; do
   base="${tok##*[:/=]}"
+  base="${base,,}"  # huruf kecil: nama file di Windows/macOS tidak peka huruf
   case "$base" in
     .env.example|.env.testing) ;;
-    .env|.env.*|*.pem|*.key|*.p8|*.p12|*.pfx|*.jks|*.keystore|*.tfvars|id_rsa*|id_ed25519*\
-    |credentials*.json|service-account*.json|secrets.json|secrets.yml|secrets.yaml)
+    .env|.env.*|.envrc|*.pem|*.key|*.p8|*.p12|*.pfx|*.jks|*.keystore|*.tfvars|id_rsa*|id_ed25519*\
+    |credentials*.json|service-account*.json|secrets.json|secrets.yml|secrets.yaml\
+    |.npmrc|.pypirc|.netrc|_netrc|.git-credentials|.htpasswd)
       block "argumen menunjuk file secret ($base)" ;;
   esac
 done
@@ -143,6 +145,18 @@ deny+=')(=| |$)'
 check="$(printf '%s' "$c" | sed -E 's/ -u(all|no|normal)( |$)/ \2/g')"
 # `mvn -o` = offline (bukan output file); jangan sampai kena denylist `-o`.
 check="$(printf '%s' "$check" | sed -E 's/^mvn -o test/mvn test/')"
+# Go menerima `--flag` sama dengan `-flag`: normalisasi agar denylist satu strip berlaku.
+case "$check" in
+  'GOPROXY=off go '*) check="$(printf '%s' "$check" | sed -E 's/ --([a-zA-Z])/ -\1/g')" ;;
+esac
+# Awalan flag panjang yang menulis file/menjalankan skrip, TANPA peka huruf
+# (mis. --outputFile, --generateCpuProfile, --coverage.enabled, --write-locks,
+# --init-script, --migrate-configuration, --recreate-databases, --export-coverage, --debug).
+printf '%s' "$check" | grep -Eiq -- '(^| )--(out|write|init|coverage|cov|generate|migrate|recreate|export|fix|update|save|report|log|junit|baseline|snapshot|debug|basetemp|pastebin|diag|results-dir)[^ ]*' \
+  && block "flag/subkomando yang menulis file atau mengubah dependency"
+# dotnet test: alias pendek -l (logger), -d (diag), -r (results dir), -o (output).
+printf '%s' "$check" | grep -Eq -- '^dotnet test( .*)? -(l|d|r|o)( |=|$)' \
+  && block "flag/subkomando yang menulis file atau mengubah dependency"
 # go test -c menulis binary test ke direktori kerja.
 printf '%s' "$check" | grep -Eq -- '^GOPROXY=off go test( .*)? -c( |=|$)' && block "go test -c menulis binary"
 # Subkomando `npm audit` wajib tanpa `fix`; ditangani denylist (`fix`).

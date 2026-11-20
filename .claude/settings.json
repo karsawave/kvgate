@@ -1,12 +1,13 @@
 {
   "permissions": {
     "deny": [
-      "Read(**/.env)",
-      "Read(**/.env.local)",
-      "Read(**/.env.*.local)",
-      "Read(**/.env.production)",
-      "Read(**/.env.prod)",
-      "Read(**/.env.staging)",
+      "Read(**/.env*)",
+      "Read(**/.npmrc)",
+      "Read(**/.pypirc)",
+      "Read(**/.netrc)",
+      "Read(**/_netrc)",
+      "Read(**/.git-credentials)",
+      "Read(**/.htpasswd)",
       "Read(**/*.pem)",
       "Read(**/*.key)",
       "Read(**/*.p8)",
