@@ -11,8 +11,11 @@ Berlaku untuk semua agent. Di Claude Code aturan ini juga ditegakkan oleh hook `
 
 ## Perintah shell
 - Project **tidak boleh diubah, dibuat, atau dihapus**. Artefak cache dari test runner/analyzer diperbolehkan.
-- Satu perintah tunggal per eksekusi: tanpa `&&`, `;`, `|`, redirect `>`/`<`, atau `$(...)`. Jangan `cd`; pakai argumen path/config (mis. `pytest packages/api`, `npx --no-install tsc --noEmit -p packages/web`).
-- Dilarang flag/subkomando yang menulis file atau mengubah dependency: `--fix`, `--write`, `--output`, `-o`, `-u`, `--update*`, `--coverage*`, `--cov*`, `-coverprofile`, `--collect`, `--log-*`, `--junit*`, `--report*`, `--baseline`, `--generate-baseline`, `--set-baseline`, `--alter`, `--update-goldens`, `--snapshot-update`, `rubocop -a/-A`, `--ext-diff`, `--textconv`, serta `fix`, `format`, `fmt`, `install`, `add`, `update`, `upgrade`, `tidy`, `get`, `restore`. (`git status -uall` boleh.)
+- Satu perintah tunggal per eksekusi: tanpa `&&`, `;`, `|`, redirect `>`/`<`, atau `$(...)`. Tulis argumen **tanpa quote, backslash, atau tab** (mis. `git log --format=%h`, bukan `--format="%h"`).
+- Jangan menyebut path file secret sebagai argumen perintah apa pun (mis. `git show HEAD:.env`); aturan file terlarang berlaku juga lewat shell.
+- Tanpa wildcard, glob, brace, atau magic pathspec (`*`, `?`, `[`, `{`, `:(`); sebut path secara eksplisit.
+- Maven/Gradle: sesudah `test` hanya flag (`-pl`, `-Dtest=…`, `--tests …`), tanpa goal/task tambahan. `gitleaks` tepat satu `--redact` (atau `--redact=100`). Jangan `cd`; pakai argumen path/config (mis. `pytest packages/api`, `npx --no-install tsc --noEmit -p packages/web`).
+- Dilarang flag/subkomando yang menulis file atau mengubah dependency: `--fix`, `--write`, `--output`, `-o`, `-u`, `--update*`, `--coverage*`, `--cov*`, `-coverprofile`, `--collect`, `--log-*`, `--junit*`, `--report*`, `--baseline`, `--generate-baseline`, `--set-baseline`, `--alter`, `--update-goldens`, `--snapshot-update`, `rubocop -a/-A`, `--ext-diff`, `--textconv`, `--no-index`, `--autocorrect*`, `rubocop -x`, `--auto-gen-config`, Go `-exec`/`-toolexec`/`-vettool`/`-*profile`/`-trace`/`-outputdir`, `--*-report`, `--generateTrace`, `--testdox-*`, `--logger`, `--results-directory`, `--diag`, `--pastebin`, `--init`, `--basetemp`, `--add-noqa`, `go test -c`, serta `fix`, `format`, `fmt`, `install`, `add`, `update`, `upgrade`, `tidy`, `get`, `restore`. (`git status -uall` boleh.)
 - Dilarang menjalankan script via `npm run`, `yarn`, `pnpm`, `composer run`, `make`, `rake`, atau task runner lain.
 
 ## Perintah yang diizinkan
@@ -28,6 +31,7 @@ Berlaku untuk semua agent. Di Claude Code aturan ini juga ditegakkan oleh hook `
 | JVM / .NET | `./gradlew test --offline`, `mvn -o test`, `dotnet test --no-restore` |
 | Ruby / Swift / Elixir | `bundle exec rspec`, `bundle exec rubocop`, `swift test --disable-automatic-resolution`, `mix test` |
 | Secret scan | `gitleaks` hanya dengan `--redact`, tanpa `-r`/`--report-path` |
+| Verifikasi hook (Claude Code) | `bash .claude/hooks/test-audit-guard.sh` (persis, tanpa argumen) |
 
 ## Dependency & jaringan
 - **Jangan mengunduh dependency.** Python, Ruby, Dart, Elixir: jalankan HANYA jika dependency sudah terpasang (`.venv/`, gems, `.dart_tool/`, `deps/`). Gradle wrapper hanya jika distribusinya sudah ada. Jika tidak, catat di Keterbatasan.

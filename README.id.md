@@ -43,6 +43,7 @@ Skill ini mengikuti format terbuka [Agent Skills](https://agentskills.io/specifi
 ├── skills/audit/SKILL.md      # Pembungkus tipis: fork context, agent auditor, allowed-tools
 ├── agents/auditor.md          # Subagent yang dibatasi ke Read, Grep, Glob, Bash
 ├── hooks/audit-guard.sh       # Hook PreToolUse yang memblokir perintah tulis/instal
+├── hooks/test-audit-guard.sh  # Test regresi untuk hook
 └── settings.json              # Mendaftarkan hook, menolak pembacaan file secret
 ```
 
@@ -124,14 +125,21 @@ Format laporan ada di `.agents/skills/audit/references/report.md`. Untuk laporan
 
 Di tool tanpa hook, perilaku read-only hanya bergantung pada kepatuhan agent terhadap instruksi. Jika bisa, jalankan audit di sandbox atau dengan mode izin read-only / minta konfirmasi sebelum bertindak.
 
+### Batas jaminan
+Hook `audit-guard` adalah **penyaring terbaik yang bisa dibuat, bukan sandbox**. Hook ini menggabungkan allowlist perintah dengan denylist flag tulis/eksekusi, dan setiap tool punya puluhan flag, sehingga celah baru selalu mungkin muncul. Secara khusus:
+- Hook tidak bisa mencegah `git show <commit>` atau `git log -p` menampilkan file secret yang sudah ter-commit. Skill menginstruksikan agent untuk melaporkan file itu tanpa mengutip isinya.
+- Hook hanya aktif jika input hook memuat `agent_type: "auditor"` (Claude Code 2.1.x). Tanpa field itu, yang tersisa hanya `allowed-tools` yang sempit dan subagent tanpa Write/Edit.
+- Test dan linter tetap mengeksekusi kode project.
+
+Untuk kode yang tidak tepercaya, jalankan audit di container atau VM tanpa secret dan tanpa akses tulis ke apa pun yang penting. Jalankan `bash .claude/hooks/test-audit-guard.sh` setiap kali hook diubah.
+
 ## Kustomisasi
 - **Menambah perintah test/analyzer:** perbarui tabel di `references/safety.md`, daftar `allowed-tools` di `.claude/skills/audit/SKILL.md`, dan regex `allowed` di `.claude/hooks/audit-guard.sh`.
 - **Menambah pemeriksaan bahasa:** tambahkan di `references/checklist.md`.
-- **Menguji hook:**
+- **Menguji hook** (jalankan setiap kali `audit-guard.sh` diubah; tambahkan kasus untuk setiap aturan baru):
   ```bash
-  echo '{"agent_type":"auditor","tool_name":"Bash","tool_input":{"command":"npx --no-install eslint --fix ."}}' | .claude/hooks/audit-guard.sh; echo "exit=$?"
+  bash .claude/hooks/test-audit-guard.sh
   ```
-  Exit `2` = diblokir, `0` = diizinkan.
 
 ## Keterbatasan
 - Test dan linter **mengeksekusi kode project** (`conftest.py`, bootstrap PHPUnit, config ESLint/Jest, `build.rs`). Audit kode yang tidak tepercaya di dalam container atau sandbox.

@@ -5,8 +5,12 @@
 # Menegakkan mode read-only pada Bash dengan ALLOWLIST perintah + DENYLIST flag tulis.
 # Exit 2 = perintah diblokir (alasan dikirim ke Claude lewat stderr).
 # Fail-closed di dalam auditor: jika input tidak bisa diparse, perintah diblokir.
+# Bergantung pada field `agent_type` di input hook (Claude Code 2.1.x). Jika field itu
+# tidak dikirim, hook tidak aktif; lapisan lain tetap: allowed-tools sempit + agent tanpa Write/Edit.
+# Uji: bash .claude/hooks/test-audit-guard.sh
 
 set -u
+set -f  # matikan glob expansion saat memecah perintah menjadi token
 
 input="$(cat)"
 
@@ -43,9 +47,35 @@ case "$cmd" in
     block "chaining/pipe/redirect/substitusi tidak diizinkan" ;;
 esac
 
+# 1b) Tanpa quote, backslash, atau whitespace selain spasi. Quoting/escaping bisa
+#     menyamarkan flag terlarang dari regex (mis. "--fix", \--fix, <tab>--fix).
+case "$cmd" in
+  *'"'*|*"'"*|*'\'*|*$'\t'*|*$'\r'*|*$'\v'*|*$'\f'*)
+    block "quote, backslash, dan tab tidak diizinkan (tulis argumen tanpa quoting)" ;;
+esac
+
 # Normalisasi spasi di awal, dan buang `git -C <path>` agar subkomando git tetap dicek.
 c="${cmd#"${cmd%%[![:space:]]*}"}"
-c="$(printf '%s' "$c" | sed -E 's/^git +-C +("[^"]*"|'"'"'[^'"'"']*'"'"'|[^ ]+) +/git /')"
+c="$(printf '%s' "$c" | sed -E 's/^git +-C +[^ ]+ +/git /')"
+
+# 1b2) Tanpa wildcard/glob/brace dan magic pathspec git: `.en?`, `.e[n]v`, `.e{n,x}v`,
+#      `:(glob)` bisa menunjuk file secret tanpa menyebut namanya.
+case "$c" in
+  *'*'*|*'?'*|*'['*|*'{'*|*':('*)
+    block "wildcard/glob/magic pathspec tidak diizinkan (sebut path secara eksplisit)" ;;
+esac
+
+# 1c) Argumen yang menunjuk file secret (mis. `git show HEAD:.env`) diblokir untuk
+#     perintah apa pun, karena Bash melewati deny rule `Read(...)` di settings.json.
+for tok in $c; do
+  base="${tok##*[:/=]}"
+  case "$base" in
+    .env.example|.env.testing) ;;
+    .env|.env.*|*.pem|*.key|*.p8|*.p12|*.pfx|*.jks|*.keystore|*.tfvars|id_rsa*|id_ed25519*\
+    |credentials*.json|service-account*.json|secrets.json|secrets.yml|secrets.yaml)
+      block "argumen menunjuk file secret ($base)" ;;
+  esac
+done
 
 # 2) Allowlist prefix perintah (cocok sebagai kata utuh).
 allowed='^(git (status|diff|log|show|ls-files|rev-parse|merge-base|blame|branch --show-current)'
@@ -59,23 +89,65 @@ allowed+='|GOPROXY=off go (test|vet)|govulncheck'
 allowed+='|cargo (test|clippy) --offline|cargo audit'
 allowed+='|(\./)?gradlew test --offline|mvn -o test|dotnet test --no-restore'
 allowed+='|bundle exec (rspec|rubocop)|swift test --disable-automatic-resolution|mix test'
-allowed+='|gitleaks (detect|git|dir) .*--redact'
+allowed+='|gitleaks (detect|git|dir) .*--redact(=100)?'
 allowed+=')( |$)'
 
+# Test regresi hook ini sendiri (persis, tanpa argumen).
+if [ "$c" = "bash .claude/hooks/test-audit-guard.sh" ]; then exit 0; fi
+
 printf '%s' "$c" | grep -Eq -- "$allowed" || block "perintah di luar allowlist audit"
+
+# 2b) gitleaks: tepat satu --redact, tanpa persentase selain 100 (pflag memakai nilai terakhir).
+case "$c" in
+  gitleaks\ *)
+    n=0; for tok in $c; do
+      case "$tok" in
+        --redact|--redact=100) n=$((n+1)) ;;
+        --redact=*) block "gitleaks --redact wajib 100%" ;;
+      esac
+    done
+    [ "$n" = 1 ] || block "gitleaks wajib tepat satu --redact" ;;
+esac
+
+# 2c) Maven/Gradle: sesudah `test` hanya flag, tanpa goal/task tambahan.
+#     Nilai non-flag hanya boleh mengikuti -pl/-f/-P/--tests/-p.
+case "$c" in
+  'mvn -o test'*|'gradlew test --offline'*|'./gradlew test --offline'*)
+    rest="${c#*test}"; prev=""
+    for tok in $rest; do
+      case "$tok" in
+        -*) ;;
+        *) case "$prev" in -pl|-f|-P|--tests|-p) ;; *) block "goal/task tambahan tidak diizinkan ($tok)" ;; esac ;;
+      esac
+      prev="$tok"
+    done ;;
+esac
 
 # 3) Denylist flag yang menulis file / mengubah state.
 deny='(^| )('
 deny+='--fix[a-z-]*|--write|--output[= ]?|-o|--out[a-z-]*|--update[a-zA-Z-]*|-u|--ci-update'
 deny+='|--coverage[a-zA-Z-]*|--cov[a-z-]*|-coverprofile.*|--collect.*|--log-[a-z]+.*|--junit[a-z-]*|--report[a-z-]*'
 deny+='|-r|--report-path.*|--baseline.*|--generate-baseline.*|--set-baseline.*|--alter|--update-goldens'
-deny+='|--ext-diff|--textconv|-a|-A|--auto-correct[a-z-]*|--snapshot-update|--save[a-z-]*|--force'
+deny+='|--ext-diff|--textconv|--no-index|-a|-A|--auto-?correct[a-z-]*|--auto-gen-config|--snapshot-update|--save[a-z-]*|--force'
+# Go: menjalankan program lain / menulis profil & artefak.
+deny+='|-exec.*|-toolexec.*|-vettool.*|-(cpu|mem|block|mutex)profile.*|-trace.*|-outputdir.*'
+# Report/trace/log ke file atau jaringan: mypy --html-report, tsc --generateTrace,
+# phpunit --testdox-html, dotnet --logger/--results-directory/--diag, pytest --pastebin.
+deny+='|--[a-z-]*-report.*|--generateTrace.*|--testdox-[a-z]+.*|--logger.*|--results-directory.*|--diag.*|--pastebin.*|--init'
+# pytest --basetemp menghapus isi direktori target; ruff --add-noqa menulis ke source.
+deny+='|--basetemp.*|--add-noqa'
 deny+='|fix|format|fmt|install|add|remove|update|upgrade|tidy|get|restore'
 deny+=')(=| |$)'
 
 # `git status -uall` dan `-uno` diperbolehkan; `-u` polos (vitest/jest update snapshot) tidak.
 check="$(printf '%s' "$c" | sed -E 's/ -u(all|no|normal)( |$)/ \2/g')"
+# `mvn -o` = offline (bukan output file); jangan sampai kena denylist `-o`.
+check="$(printf '%s' "$check" | sed -E 's/^mvn -o test/mvn test/')"
+# go test -c menulis binary test ke direktori kerja.
+printf '%s' "$check" | grep -Eq -- '^GOPROXY=off go test( .*)? -c( |=|$)' && block "go test -c menulis binary"
 # Subkomando `npm audit` wajib tanpa `fix`; ditangani denylist (`fix`).
 printf '%s' "$check" | grep -Eq -- "$deny" && block "flag/subkomando yang menulis file atau mengubah dependency"
+# RuboCop `-x` = fix-layout (di tool lain `-x` aman, mis. pytest -x).
+printf '%s' "$check" | grep -Eq -- '^bundle exec rubocop( .*)? -[a-zA-Z]*x' && block "rubocop -x mengubah file"
 
 exit 0

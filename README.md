@@ -43,6 +43,7 @@ It follows the open [Agent Skills](https://agentskills.io/specification) format,
 ├── skills/audit/SKILL.md      # Thin wrapper: fork context, auditor agent, allowed-tools
 ├── agents/auditor.md          # Subagent limited to Read, Grep, Glob, Bash
 ├── hooks/audit-guard.sh       # PreToolUse hook that blocks write/install commands
+├── hooks/test-audit-guard.sh  # Regression tests for the hook
 └── settings.json              # Registers the hook, denies reading secret files
 ```
 
@@ -126,14 +127,21 @@ The report format is defined in `.agents/skills/audit/references/report.md` and 
 
 In tools without hooks, read-only behavior relies on the agent following instructions. Run audits in a sandbox or in a read-only or ask-before-acting permission mode where possible.
 
+### Guarantee limits
+The `audit-guard` hook is a **best-effort filter, not a sandbox**. It combines a command allowlist with a denylist of write/exec flags, and every tool has dozens of flags, so new bypasses can always appear. Specifically:
+- It cannot stop `git show <commit>` or `git log -p` from printing a secret file that is already committed. The skill tells the agent to report such files without quoting them.
+- It only activates when the hook input carries `agent_type: "auditor"` (Claude Code 2.1.x). Without that field, only the narrow `allowed-tools` and the Write/Edit-free subagent remain.
+- Tests and linters still execute project code.
+
+For untrusted code, run the audit inside a container or VM with no secrets and no write access to anything you care about. Run `bash .claude/hooks/test-audit-guard.sh` after every hook change.
+
 ## Customization
 - **Add a test/analyzer command:** update the table in `references/safety.md`, the `allowed-tools` list in `.claude/skills/audit/SKILL.md`, and the `allowed` regex in `.claude/hooks/audit-guard.sh`.
 - **Add language checks:** extend `references/checklist.md`.
-- **Test the hook:**
+- **Test the hook** (run after every change to `audit-guard.sh`; add a case for each new rule):
   ```bash
-  echo '{"agent_type":"auditor","tool_name":"Bash","tool_input":{"command":"npx --no-install eslint --fix ."}}' | .claude/hooks/audit-guard.sh; echo "exit=$?"
+  bash .claude/hooks/test-audit-guard.sh
   ```
-  Exit `2` = blocked, `0` = allowed.
 
 ## Limitations
 - Tests and linters **execute project code** (`conftest.py`, PHPUnit bootstrap, ESLint/Jest config, `build.rs`). Audit untrusted code inside a container or sandbox.
