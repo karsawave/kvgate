@@ -1,7 +1,7 @@
 ---
 name: audit
 description: Audit kode read-only yang ketat untuk semua bahasa (security, logic, data integrity, performance, test quality, dependency, kesiapan production) dengan verdict BLOCK / FIX BEFORE MERGE / OK WITH NOTES. Gunakan saat pengguna meminta audit, code review, security review, cek bug, atau cek kesiapan merge/deploy atas perubahan kerja, branch, range commit, satu commit, path, atau seluruh repo.
-license: Proprietary
+license: MIT
 compatibility: Butuh git dan akses shell. Tool test/analyzer stack project harus sudah terpasang; skill ini tidak mengunduh dependency. Berlaku untuk agent apa pun yang mendukung format Agent Skills.
 metadata:
   version: "2.0.0"
