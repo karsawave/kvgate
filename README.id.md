@@ -92,6 +92,8 @@ npx skills-ref validate .agents/skills/kvgate
 | `/kvgate main..feature` | Range commit |
 | `/kvgate a1b2c3d` | Satu commit |
 
+Claude juga bisa menjalankan kvgate sendiri saat Anda meminta code review atau cek kesiapan merge, dan [kwav](https://github.com/karsawave/kwav) menjalankannya lewat `/kwav gate` (alias `/kwav gerbang`). Subagent `kvgate-auditor` dan hook penjaga tetap berlaku di kedua cara.
+
 ### Agent lain
 Minta dengan bahasa biasa. Deskripsi skill memberi tahu agent kapan harus memuatnya:
 

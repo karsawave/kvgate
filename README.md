@@ -92,6 +92,8 @@ npx skills-ref validate .agents/skills/kvgate
 | `/kvgate main..feature` | A commit range |
 | `/kvgate a1b2c3d` | A single commit |
 
+Claude can also start kvgate on its own when you ask for a code review or a merge check, and [kwav](https://github.com/karsawave/kwav) runs it through `/kwav gate`. The `kvgate-auditor` subagent and the guard hook apply either way.
+
 ### Other agents
 Ask in plain language. The skill's description tells the agent when to load it:
 

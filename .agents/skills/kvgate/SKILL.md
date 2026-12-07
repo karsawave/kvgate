@@ -4,7 +4,7 @@ description: kvgate (Karsa Wave Gate). Audit kode read-only yang ketat untuk sem
 license: MIT
 compatibility: Butuh git dan akses shell. Tool test/analyzer stack project harus sudah terpasang; skill ini tidak mengunduh dependency. Berlaku untuk agent apa pun yang mendukung format Agent Skills.
 metadata:
-  version: "3.0.0"
+  version: "3.1.0"
   author: karsawave
   language: id
 ---
