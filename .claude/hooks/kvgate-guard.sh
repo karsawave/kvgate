@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# PreToolUse guard untuk agent `auditor` (dipakai skill `/audit`).
+# PreToolUse guard untuk agent `kvgate-auditor` (dipakai skill `/kvgate`).
 # Didaftarkan di .claude/settings.json, tetapi HANYA aktif saat tool dipanggil oleh
-# subagent `auditor` (field `agent_type` di input hook). Sesi utama tidak terpengaruh.
+# subagent `kvgate-auditor` (field `agent_type` di input hook). Sesi utama tidak terpengaruh.
 # Menegakkan mode read-only pada Bash dengan ALLOWLIST perintah + DENYLIST flag tulis.
 # Exit 2 = perintah diblokir (alasan dikirim ke Claude lewat stderr).
-# Fail-closed di dalam auditor: jika input tidak bisa diparse, perintah diblokir.
+# Fail-closed di dalam kvgate-auditor: jika input tidak bisa diparse, perintah diblokir.
 # Bergantung pada field `agent_type` di input hook (Claude Code 2.1.x). Jika field itu
 # tidak dikirim, hook tidak aktif; lapisan lain tetap: allowed-tools sempit + agent tanpa Write/Edit.
-# Uji: bash .claude/hooks/test-audit-guard.sh
+# Uji: bash .claude/hooks/test-kvgate-guard.sh
 
 set -u
 set -f  # matikan glob expansion saat memecah perintah menjadi token
 
 input="$(cat)"
 
-# Bukan agent auditor → tidak diawasi.
-printf '%s' "$input" | grep -Eq '"agent_type"[[:space:]]*:[[:space:]]*"auditor"' || exit 0
+# Bukan agent kvgate-auditor → tidak diawasi.
+printf '%s' "$input" | grep -Eq '"agent_type"[[:space:]]*:[[:space:]]*"kvgate-auditor"' || exit 0
 
 if command -v jq >/dev/null 2>&1; then
   tool="$(printf '%s' "$input" | jq -r '.tool_name // ""' 2>/dev/null)" || tool=""
@@ -24,12 +24,12 @@ elif command -v python3 >/dev/null 2>&1; then
   tool="$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_name",""))' 2>/dev/null)" || tool=""
   cmd="$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null)" || cmd=""
 else
-  echo "audit-guard: jq/python3 tidak tersedia; Bash diblokir (fail-closed)." >&2
+  echo "kvgate-guard: jq/python3 tidak tersedia; Bash diblokir (fail-closed)." >&2
   exit 2
 fi
 
 block() {
-  echo "Diblokir oleh audit-guard (read-only): $1" >&2
+  echo "Diblokir oleh kvgate-guard (read-only): $1" >&2
   echo "Perintah: ${cmd:-<tidak terbaca>}" >&2
   echo "Catat di bagian Keterbatasan jika perintah ini memang dibutuhkan." >&2
   exit 2
@@ -95,9 +95,9 @@ allowed+='|gitleaks (detect|git|dir) .*--redact(=100)?'
 allowed+=')( |$)'
 
 # Test regresi hook ini sendiri (persis, tanpa argumen).
-if [ "$c" = "bash .claude/hooks/test-audit-guard.sh" ]; then exit 0; fi
+if [ "$c" = "bash .claude/hooks/test-kvgate-guard.sh" ]; then exit 0; fi
 
-printf '%s' "$c" | grep -Eq -- "$allowed" || block "perintah di luar allowlist audit"
+printf '%s' "$c" | grep -Eq -- "$allowed" || block "perintah di luar allowlist kvgate"
 
 # 2b) gitleaks: tepat satu --redact, tanpa persentase selain 100 (pflag memakai nilai terakhir).
 case "$c" in

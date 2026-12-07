@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Regression test untuk audit-guard.sh. Jalankan: bash .claude/hooks/test-audit-guard.sh
+# Regression test untuk kvgate-guard.sh. Jalankan: bash .claude/hooks/test-kvgate-guard.sh
 # Kasus blokir memeriksa exit 2 DAN potongan alasan di stderr, supaya regresi per aturan
 # tidak tertutupi aturan lain. Exit 0 jika semua kasus lulus.
 
 set -u
-hook="$(dirname "$0")/audit-guard.sh"
+hook="$(dirname "$0")/kvgate-guard.sh"
 fail=0
 
 json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1" 2>/dev/null \
@@ -17,12 +17,12 @@ hook_run() { # hook_run <agent_type> <command>  → set $got dan $err
 }
 
 allow() { # allow <command>
-  hook_run auditor "$1"
+  hook_run kvgate-auditor "$1"
   if [ "$got" = 0 ]; then echo "ok    allow  $1"; else echo "FAIL  allow  $1  (exit=$got: ${err%%$'\n'*})"; fail=1; fi
 }
 
 deny() { # deny <potongan-alasan> <command>
-  hook_run auditor "$2"
+  hook_run kvgate-auditor "$2"
   if [ "$got" = 2 ] && [[ "$err" == *"$1"* ]]; then echo "ok    deny   $2"
   else echo "FAIL  deny   $2  (exit=$got, ingin alasan '$1', dapat: ${err%%$'\n'*})"; fail=1; fi
 }
@@ -51,7 +51,7 @@ allow 'gitleaks detect --redact=100'
 allow 'mvn -o test'
 allow 'mvn -o test -pl core -Dtest=FooTest'
 allow './gradlew test --offline --tests com.example.FooTest'
-allow 'bash .claude/hooks/test-audit-guard.sh'
+allow 'bash .claude/hooks/test-kvgate-guard.sh'
 
 echo "== harus diblokir =="
 deny "$R_CHAIN"  'git status; rm -rf .'
@@ -70,7 +70,7 @@ deny "$R_SECRET" 'git diff HEAD -- certs/server.pem'
 deny "$R_SECRET" 'git blame config/credentials.prod.json'
 deny "$R_ALLOW"  'rm -rf .'
 deny "$R_ALLOW"  'npm run test'
-deny "$R_ALLOW"  'bash .claude/hooks/test-audit-guard.sh --x'
+deny "$R_ALLOW"  'bash .claude/hooks/test-kvgate-guard.sh --x'
 deny "$R_REDACT" 'gitleaks detect --redact --redact=0'
 deny "$R_REDACT" 'gitleaks detect --redact=0'
 deny "$R_TASK"   'mvn -o test exec:exec'

@@ -1,11 +1,13 @@
-# audit — Agent Skill Audit Kode Read-only
+# kvgate · Karsa Wave Gate
+
+Gerbang audit kode read-only sebelum merge atau deploy.
 
 [English](README.md) | **Bahasa Indonesia**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-blue)](https://agentskills.io/specification)
 
-Skill audit kode yang ketat dan **read-only** untuk AI coding agent. Skill ini memeriksa perubahan kode (atau seluruh repo) dari sisi security, bug logika, integritas data, performance, kualitas test, dependency, dan kesiapan production, lalu memberi verdict yang jelas: **BLOCK**, **FIX BEFORE MERGE**, atau **OK WITH NOTES**.
+kvgate adalah skill audit kode yang ketat dan **read-only** untuk AI coding agent. Jalankan dengan `/kvgate`. Skill ini memeriksa perubahan kode (atau seluruh repo) dari sisi security, bug logika, integritas data, performance, kualitas test, dependency, dan kesiapan production, lalu memberi verdict yang jelas: **BLOCK**, **FIX BEFORE MERGE**, atau **OK WITH NOTES**.
 
 Skill ini mengikuti format terbuka [Agent Skills](https://agentskills.io/specification), sehingga bisa dipakai di AI builder apa pun yang mendukung skill (Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor, dan lainnya).
 
@@ -32,32 +34,32 @@ Skill ini mengikuti format terbuka [Agent Skills](https://agentskills.io/specifi
 
 ## Struktur repo
 ```
-.agents/skills/audit/          # Skill utama, portabel (berlaku di semua tool)
-├── SKILL.md                   # Alur kerja, aturan temuan, verdict
+.agents/skills/kvgate/          # Skill utama, portabel (berlaku di semua tool)
+├── SKILL.md                    # Alur kerja, aturan temuan, verdict
 └── references/
-    ├── scope.md               # Cara menentukan target audit
-    ├── safety.md              # Aturan read-only dan perintah yang diizinkan
-    ├── checklist.md           # 7 area audit + pemeriksaan per bahasa
-    └── report.md              # Format laporan + contoh temuan
-.claude/                       # Tambahan opsional untuk Claude Code
-├── skills/audit/SKILL.md      # Pembungkus tipis: fork context, agent auditor, allowed-tools
-├── agents/auditor.md          # Subagent yang dibatasi ke Read, Grep, Glob, Bash
-├── hooks/audit-guard.sh       # Hook PreToolUse yang memblokir perintah tulis/instal
-├── hooks/test-audit-guard.sh  # Test regresi untuk hook
-└── settings.json              # Mendaftarkan hook, menolak pembacaan file secret
+    ├── scope.md                # Cara menentukan target audit
+    ├── safety.md               # Aturan read-only dan perintah yang diizinkan
+    ├── checklist.md            # 7 area audit + pemeriksaan per bahasa
+    └── report.md               # Format laporan + contoh temuan
+.claude/                        # Tambahan opsional untuk Claude Code
+├── skills/kvgate/SKILL.md      # Pembungkus tipis: fork context, agent auditor, allowed-tools
+├── agents/kvgate-auditor.md    # Subagent yang dibatasi ke Read, Grep, Glob, Bash
+├── hooks/kvgate-guard.sh       # Hook PreToolUse yang memblokir perintah tulis/instal
+├── hooks/test-kvgate-guard.sh  # Test regresi untuk hook
+└── settings.json               # Mendaftarkan hook, menolak pembacaan file secret
 ```
 
 ## Instalasi
 
 ### AI builder apa pun
-Salin atau symlink `.agents/skills/audit/` ke folder skill yang dibaca tool kamu:
+Salin atau symlink `.agents/skills/kvgate/` ke folder skill yang dibaca tool kamu:
 
 | Tool | Folder skill project |
 |---|---|
-| Codex dan agent lain yang membaca `.agents` | `.agents/skills/audit/` (langsung jalan) |
-| GitHub Copilot | `.github/skills/audit/` |
-| Gemini CLI | `.gemini/skills/audit/` |
-| Cursor | `.cursor/skills/audit/` |
+| Codex dan agent lain yang membaca `.agents` | `.agents/skills/kvgate/` (langsung jalan) |
+| GitHub Copilot | `.github/skills/kvgate/` |
+| Gemini CLI | `.gemini/skills/kvgate/` |
+| Cursor | `.cursor/skills/kvgate/` |
 | Tool lain | Arahkan tool ke `SKILL.md`, atau tempel isinya sebagai instruksi |
 
 Nama folder bisa berbeda antar tool dan versi, jadi cek dokumentasi tool kamu.
@@ -65,17 +67,17 @@ Nama folder bisa berbeda antar tool dan versi, jadi cek dokumentasi tool kamu.
 ```bash
 # Contoh: salin ke project lain untuk GitHub Copilot
 mkdir -p /path/ke/project/.github/skills
-cp -r .agents/skills/audit /path/ke/project/.github/skills/
+cp -r .agents/skills/kvgate /path/ke/project/.github/skills/
 ```
 
 ### Claude Code (setup lengkap dengan penegakan aturan)
-Salin `.agents/` dan `.claude/` ke root project. Ini menambahkan perintah `/audit`, subagent `auditor` yang terisolasi, dan hook penjaga.
+Salin `.agents/` dan `.claude/` ke root project. Ini menambahkan perintah `/kvgate`, subagent `kvgate-auditor` yang terisolasi, dan hook penjaga.
 
 Kebutuhan: `git`, `bash`, dan `jq` (atau `python3`) untuk hook. Di Windows, jalankan Claude Code dari Git Bash atau WSL.
 
 ### Validasi skill (opsional)
 ```bash
-npx skills-ref validate .agents/skills/audit
+npx skills-ref validate .agents/skills/kvgate
 ```
 
 ## Cara pakai
@@ -83,12 +85,12 @@ npx skills-ref validate .agents/skills/audit
 ### Claude Code
 | Perintah | Yang diaudit |
 |---|---|
-| `/audit` | Perubahan kerja: `git diff HEAD` + file untracked |
-| `/audit full` | Seluruh repo (file berisiko tinggi didahulukan) |
-| `/audit src/api` | Perubahan di path itu; jika tidak ada, seluruh isi path |
-| `/audit main` | Branch saat ini terhadap `main` + perubahan yang belum di-commit |
-| `/audit main..feature` | Range commit |
-| `/audit a1b2c3d` | Satu commit |
+| `/kvgate` | Perubahan kerja: `git diff HEAD` + file untracked |
+| `/kvgate full` | Seluruh repo (file berisiko tinggi didahulukan) |
+| `/kvgate src/api` | Perubahan di path itu; jika tidak ada, seluruh isi path |
+| `/kvgate main` | Branch saat ini terhadap `main` + perubahan yang belum di-commit |
+| `/kvgate main..feature` | Range commit |
+| `/kvgate a1b2c3d` | Satu commit |
 
 ### Agent lain
 Minta dengan bahasa biasa. Deskripsi skill memberi tahu agent kapan harus memuatnya:
@@ -99,7 +101,7 @@ Minta dengan bahasa biasa. Deskripsi skill memberi tahu agent kapan harus memuat
 - "Cek bug di commit a1b2c3d."
 
 ### Mengganti bahasa laporan
-Format laporan ada di `.agents/skills/audit/references/report.md`. Untuk laporan berbahasa Inggris, tambahkan "write the report in English" di permintaan, atau ubah baris pertama `report.md` dan terjemahkan judul-judulnya.
+Format laporan ada di `.agents/skills/kvgate/references/report.md`. Untuk laporan berbahasa Inggris, tambahkan "write the report in English" di permintaan, atau ubah baris pertama `report.md` dan terjemahkan judul-judulnya.
 
 ## Contoh hasil
 ```markdown
@@ -120,25 +122,25 @@ Format laporan ada di `.agents/skills/audit/references/report.md`. Untuk laporan
 |---|---|---|
 | Instruksi di `SKILL.md` + `references/safety.md` | ✅ | ✅ |
 | Subagent terisolasi tanpa tool Write/Edit | ✅ | tergantung tool |
-| Hook `audit-guard` yang memblokir perintah tulis/instal/berantai | ✅ | ❌ |
+| Hook `kvgate-guard` yang memblokir perintah tulis/instal/berantai | ✅ | ❌ |
 | Deny rule untuk file secret | ✅ | pakai pengaturan ignore/izin di tool kamu |
 
 Di tool tanpa hook, perilaku read-only hanya bergantung pada kepatuhan agent terhadap instruksi. Jika bisa, jalankan audit di sandbox atau dengan mode izin read-only / minta konfirmasi sebelum bertindak.
 
 ### Batas jaminan
-Hook `audit-guard` adalah **penyaring terbaik yang bisa dibuat, bukan sandbox**. Hook ini menggabungkan allowlist perintah dengan denylist flag tulis/eksekusi, dan setiap tool punya puluhan flag, sehingga celah baru selalu mungkin muncul. Secara khusus:
+Hook `kvgate-guard` adalah **penyaring terbaik yang bisa dibuat, bukan sandbox**. Hook ini menggabungkan allowlist perintah dengan denylist flag tulis/eksekusi, dan setiap tool punya puluhan flag, sehingga celah baru selalu mungkin muncul. Secara khusus:
 - Hook tidak bisa mencegah `git show <commit>` atau `git log -p` menampilkan file secret yang sudah ter-commit. Skill menginstruksikan agent untuk melaporkan file itu tanpa mengutip isinya.
-- Hook hanya aktif jika input hook memuat `agent_type: "auditor"` (Claude Code 2.1.x). Tanpa field itu, yang tersisa hanya `allowed-tools` yang sempit dan subagent tanpa Write/Edit.
+- Hook hanya aktif jika input hook memuat `agent_type: "kvgate-auditor"` (Claude Code 2.1.x). Tanpa field itu, yang tersisa hanya `allowed-tools` yang sempit dan subagent tanpa Write/Edit.
 - Test dan linter tetap mengeksekusi kode project.
 
-Untuk kode yang tidak tepercaya, jalankan audit di container atau VM tanpa secret dan tanpa akses tulis ke apa pun yang penting. Jalankan `bash .claude/hooks/test-audit-guard.sh` setiap kali hook diubah.
+Untuk kode yang tidak tepercaya, jalankan audit di container atau VM tanpa secret dan tanpa akses tulis ke apa pun yang penting. Jalankan `bash .claude/hooks/test-kvgate-guard.sh` setiap kali hook diubah.
 
 ## Kustomisasi
-- **Menambah perintah test/analyzer:** perbarui tabel di `references/safety.md`, daftar `allowed-tools` di `.claude/skills/audit/SKILL.md`, dan regex `allowed` di `.claude/hooks/audit-guard.sh`.
+- **Menambah perintah test/analyzer:** perbarui tabel di `references/safety.md`, daftar `allowed-tools` di `.claude/skills/kvgate/SKILL.md`, dan regex `allowed` di `.claude/hooks/kvgate-guard.sh`.
 - **Menambah pemeriksaan bahasa:** tambahkan di `references/checklist.md`.
-- **Menguji hook** (jalankan setiap kali `audit-guard.sh` diubah; tambahkan kasus untuk setiap aturan baru):
+- **Menguji hook** (jalankan setiap kali `kvgate-guard.sh` diubah; tambahkan kasus untuk setiap aturan baru):
   ```bash
-  bash .claude/hooks/test-audit-guard.sh
+  bash .claude/hooks/test-kvgate-guard.sh
   ```
 
 ## Keterbatasan

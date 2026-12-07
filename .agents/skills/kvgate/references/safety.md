@@ -1,6 +1,6 @@
 # Aturan keamanan & read-only
 
-Berlaku untuk semua agent. Di Claude Code aturan ini juga ditegakkan oleh hook `.claude/hooks/audit-guard.sh`; di agent lain, patuhi secara manual.
+Berlaku untuk semua agent. Di Claude Code aturan ini juga ditegakkan oleh hook `.claude/hooks/kvgate-guard.sh`; di agent lain, patuhi secara manual.
 
 ## File yang dilarang dibaca
 - **Secret:** `.env*` (kecuali `.env.example` dan `.env.testing`), `*.pem`, `*.key`, `*.p8`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `id_rsa*`, `id_ed25519*`, `credentials*.json`, `service-account*.json`, `secrets.json/yml/yaml`, `*.tfvars`, `.npmrc`, `.pypirc`, `.netrc`/`_netrc`, `.git-credentials`, `.htpasswd`. Nama dicocokkan tanpa peka huruf (`.ENV` = `.env`).
@@ -32,7 +32,7 @@ Berlaku untuk semua agent. Di Claude Code aturan ini juga ditegakkan oleh hook `
 | JVM / .NET | `./gradlew test --offline`, `mvn -o test`, `dotnet test --no-restore` |
 | Ruby / Swift / Elixir | `bundle exec rspec`, `bundle exec rubocop`, `swift test --disable-automatic-resolution`, `mix test` |
 | Secret scan | `gitleaks` hanya dengan `--redact`, tanpa `-r`/`--report-path` |
-| Verifikasi hook (Claude Code) | `bash .claude/hooks/test-audit-guard.sh` (persis, tanpa argumen) |
+| Verifikasi hook (Claude Code) | `bash .claude/hooks/test-kvgate-guard.sh` (persis, tanpa argumen) |
 
 ## Dependency & jaringan
 - **Jangan mengunduh dependency.** Python, Ruby, Dart, Elixir: jalankan HANYA jika dependency sudah terpasang (`.venv/`, gems, `.dart_tool/`, `deps/`). Gradle wrapper hanya jika distribusinya sudah ada. Jika tidak, catat di Keterbatasan.

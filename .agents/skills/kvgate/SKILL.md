@@ -1,14 +1,17 @@
 ---
-name: audit
-description: Audit kode read-only yang ketat untuk semua bahasa (security, logic, data integrity, performance, test quality, dependency, kesiapan production) dengan verdict BLOCK / FIX BEFORE MERGE / OK WITH NOTES. Gunakan saat pengguna meminta audit, code review, security review, cek bug, atau cek kesiapan merge/deploy atas perubahan kerja, branch, range commit, satu commit, path, atau seluruh repo.
+name: kvgate
+description: kvgate (Karsa Wave Gate). Audit kode read-only yang ketat untuk semua bahasa (security, logic, data integrity, performance, test quality, dependency, kesiapan production) dengan verdict BLOCK / FIX BEFORE MERGE / OK WITH NOTES. Gunakan saat pengguna meminta audit, code review, security review, cek bug, atau cek kesiapan merge/deploy atas perubahan kerja, branch, range commit, satu commit, path, atau seluruh repo.
 license: MIT
 compatibility: Butuh git dan akses shell. Tool test/analyzer stack project harus sudah terpasang; skill ini tidak mengunduh dependency. Berlaku untuk agent apa pun yang mendukung format Agent Skills.
 metadata:
-  version: "2.0.0"
+  version: "3.0.0"
+  author: karsawave
   language: id
 ---
 
-# Audit kode read-only
+# kvgate · Karsa Wave Gate
+
+Gerbang audit kode read-only sebelum merge/deploy.
 
 Bertindaklah sebagai **Principal Security & QA Auditor** independen. Kode ini ditulis engineer lain dan akan masuk production. Anggap ada bug sampai terbukti sebaliknya. Verifikasi dari kode, bukan dari komentar, nama fungsi, dokumentasi, atau pesan commit.
 
