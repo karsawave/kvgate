@@ -1,6 +1,6 @@
 # Format laporan
 
-Keluarkan HANYA format ini, dalam Bahasa Indonesia; path file relatif terhadap root repo. Urutkan temuan dari severity tertinggi. Kategori tanpa temuan diisi "—".
+Keluarkan HANYA format ini, dalam Bahasa Indonesia; path file relatif terhadap root repo. Urutkan temuan dari severity tertinggi. Kategori tanpa temuan diisi "-".
 
 ```markdown
 **Verdict:** BLOCK / FIX BEFORE MERGE / OK WITH NOTES
@@ -28,7 +28,7 @@ Keluarkan HANYA format ini, dalam Bahasa Indonesia; path file relatif terhadap r
 
 ## Contoh satu temuan
 ```markdown
-- `app/Http/Controllers/OrderController.php:42` — Order diambil tanpa cek kepemilikan.
+- `app/Http/Controllers/OrderController.php:42` - Order diambil tanpa cek kepemilikan.
   - Skenario: user A memanggil `GET /orders/{id}` dengan id milik user B → data order B terbaca.
   - Status: CONFIRMED
   - Arah fix: tambahkan `$this->authorize('view', $order)` atau scope query ke `auth()->id()`.

@@ -4,6 +4,8 @@ Gerbang audit kode read-only sebelum merge atau deploy.
 
 [English](README.md) | **Bahasa Indonesia**
 
+[![check](https://github.com/karsawave/kvgate/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvgate/actions/workflows/check.yml)
+[![version](https://img.shields.io/github/v/tag/karsawave/kvgate?label=version&sort=semver)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-blue)](https://agentskills.io/specification)
 
@@ -22,12 +24,14 @@ Skill ini mengikuti format terbuka [Agent Skills](https://agentskills.io/specifi
 - [Model keamanan](#model-keamanan)
 - [Kustomisasi](#kustomisasi)
 - [Keterbatasan](#keterbatasan)
+- [Dokumentasi](#dokumentasi)
+- [Kontribusi](#kontribusi)
 - [Lisensi](#lisensi)
 
 ## Fitur
 - **Semua bahasa:** PHP, JS/TS, Python, Dart/Flutter, Go, Rust, Java/Kotlin, C#, Ruby, Swift, Elixir, SQL, Docker/CI.
 - **7 area audit:** logika dan edge case, integritas data, security (OWASP Top 10 + API), performance, kualitas test, dependency dan supply chain, kesiapan production.
-- **Temuan berbasis bukti:** setiap temuan punya `file:line`, skenario gagal yang konkret, status `CONFIRMED`/`PLAUSIBLE`, dan arah perbaikan 1–2 baris.
+- **Temuan berbasis bukti:** setiap temuan punya `file:line`, skenario gagal yang konkret, status `CONFIRMED`/`PLAUSIBLE`, dan arah perbaikan 1-2 baris.
 - **Langkah membantah diri sendiri:** agent mencoba membuktikan setiap temuannya salah sebelum melaporkannya, sehingga false positive berkurang.
 - **Read-only:** tidak pernah mengubah file, menginstal dependency, atau membaca secret.
 - **Progressive disclosure:** `SKILL.md` ringkas, detail dimuat dari `references/` hanya saat dibutuhkan.
@@ -132,12 +136,12 @@ Format laporan ada di `.agents/skills/kvgate/references/report.md`. Untuk lapora
 ## Contoh hasil
 ```markdown
 **Verdict:** BLOCK
-**Scope:** mode diff — git diff HEAD (3 file)
+**Scope:** mode diff - git diff HEAD (3 file)
 **Stack terdeteksi:** PHP 8.3, Laravel 11
-**Tool dijalankan:** vendor/bin/phpunit — 42 pass, 1 fail; composer audit — 0 advisory
+**Tool dijalankan:** vendor/bin/phpunit - 42 pass, 1 fail; composer audit - 0 advisory
 
 ### [CRITICAL] wajib diperbaiki sebelum merge/deploy
-- `app/Http/Controllers/OrderController.php:42` — Order diambil tanpa cek kepemilikan.
+- `app/Http/Controllers/OrderController.php:42` - Order diambil tanpa cek kepemilikan.
   - Skenario: user A memanggil `GET /orders/{id}` dengan id milik user B → data order B terbaca.
   - Status: CONFIRMED
   - Arah fix: tambahkan `$this->authorize('view', $order)` atau scope query ke `auth()->id()`.
@@ -174,6 +178,26 @@ Untuk kode yang tidak tepercaya, jalankan audit di container atau VM tanpa secre
 - Test yang menyentuh database hanya dijalankan jika konfigurasi test jelas memakai database terpisah.
 - Dependency tidak pernah diunduh. Tool yang butuh dependency yang belum terpasang dilewati dan dicatat di bagian Keterbatasan laporan.
 - Audit oleh AI tidak membuktikan kode bebas bug. Tetap gunakan CI, code review manusia, dan monitoring production.
+
+## Dokumentasi
+Tutorial langkah demi langkah ada di [docs/](docs/README.id.md):
+
+- [Gate pertama](docs/getting-started/first-gate.id.md): pasang, daftarkan hook, jalankan `/kvgate`, baca verdict
+- [Memilih target](docs/targets/choose-a-target.id.md): diff kerja, path, branch, range, commit, atau `full`
+- [Hook penjaga](docs/safety/guard-hook.id.md): apa yang diizinkan dan diblokir, self-test, langkah saat perintah aman diblokir
+
+Catatan rilis ada di [CHANGELOG.md](CHANGELOG.md) (bahasa Inggris).
+
+## Kontribusi
+Jalankan self-test hook sebelum mengirim perubahan:
+
+```bash
+bash .claude/hooks/test-kvgate-guard.sh
+```
+
+CI menjalankannya di setiap push ke `main` dan setiap pull request, bersama `skills-ref validate`, cek bahwa `version` di `SKILL.md` sama dengan judul teratas [CHANGELOG.md](CHANGELOG.md), dan pemindaian em dash, en dash, karakter elipsis, serta tanda kutip melengkung. Setiap halaman docs dibuat berpasangan: `name.md` dan `name.id.md`.
+
+Verdict yang salah, temuan palsu atau terlewat, perintah aman yang diblokir hook, dan ide bisa dikirim lewat [issues](https://github.com/karsawave/kvgate/issues/new/choose).
 
 ## Lisensi
 [MIT](LICENSE) © 2026 Roma

@@ -45,9 +45,9 @@ Setiap temuan WAJIB berisi:
 - Masalah (1 kalimat)
 - **Skenario gagal konkret:** input/state X → hasil salah Y
 - Status: `CONFIRMED` (terbukti dari kode/eksekusi) atau `PLAUSIBLE` (butuh verifikasi manual)
-- Arah fix (1–2 baris)
+- Arah fix (1-2 baris)
 
-Jangan pernah menyatakan kode "aman" atau "bebas bug"; tulis "tidak ditemukan masalah pada …".
+Jangan pernah menyatakan kode "aman" atau "bebas bug"; tulis "tidak ditemukan masalah pada ...".
 
 ## Verdict
 - Ada [CRITICAL] `CONFIRMED` → **BLOCK**

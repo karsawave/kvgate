@@ -4,6 +4,8 @@ A read-only audit gate for code before it merges or deploys.
 
 **English** | [Bahasa Indonesia](README.id.md)
 
+[![check](https://github.com/karsawave/kvgate/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvgate/actions/workflows/check.yml)
+[![version](https://img.shields.io/github/v/tag/karsawave/kvgate?label=version&sort=semver)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-blue)](https://agentskills.io/specification)
 
@@ -22,12 +24,14 @@ It follows the open [Agent Skills](https://agentskills.io/specification) format,
 - [Safety model](#safety-model)
 - [Customization](#customization)
 - [Limitations](#limitations)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
 - [License](#license)
 
 ## Features
 - **Any language:** PHP, JS/TS, Python, Dart/Flutter, Go, Rust, Java/Kotlin, C#, Ruby, Swift, Elixir, SQL, Docker/CI.
 - **7 audit areas:** logic and edge cases, data integrity, security (OWASP Top 10 + API), performance, test quality, dependencies and supply chain, production readiness.
-- **Evidence-based findings:** every finding has `file:line`, a concrete failure scenario, a `CONFIRMED`/`PLAUSIBLE` status, and a 1–2 line fix direction.
+- **Evidence-based findings:** every finding has `file:line`, a concrete failure scenario, a `CONFIRMED`/`PLAUSIBLE` status, and a 1-2 line fix direction.
 - **Self-challenge step:** the agent tries to disprove each finding before reporting it, which cuts false positives.
 - **Read-only:** never edits files, never installs dependencies, never reads secrets.
 - **Progressive disclosure:** a short `SKILL.md`, with details loaded from `references/` only when needed.
@@ -134,12 +138,12 @@ The report format is defined in `.agents/skills/kvgate/references/report.md` and
 ## Example output
 ```markdown
 **Verdict:** BLOCK
-**Scope:** diff mode — git diff HEAD (3 files)
+**Scope:** diff mode - git diff HEAD (3 files)
 **Stack terdeteksi:** PHP 8.3, Laravel 11
-**Tool dijalankan:** vendor/bin/phpunit — 42 pass, 1 fail; composer audit — 0 advisories
+**Tool dijalankan:** vendor/bin/phpunit - 42 pass, 1 fail; composer audit - 0 advisories
 
 ### [CRITICAL] wajib diperbaiki sebelum merge/deploy
-- `app/Http/Controllers/OrderController.php:42` — Order is loaded without an ownership check.
+- `app/Http/Controllers/OrderController.php:42` - Order is loaded without an ownership check.
   - Scenario: user A calls `GET /orders/{id}` with user B's id → B's order is exposed.
   - Status: CONFIRMED
   - Fix direction: add `$this->authorize('view', $order)` or scope the query to `auth()->id()`.
@@ -176,6 +180,26 @@ For untrusted code, run the audit inside a container or VM with no secrets and n
 - Tests that touch a database run only when the test config clearly uses a separate database.
 - Dependencies are never downloaded. Tools that need missing dependencies are skipped and listed under limitations in the report.
 - An AI audit does not prove code is bug-free. Keep CI, human code review, and production monitoring in place.
+
+## Documentation
+Step-by-step tutorials are in [docs/](docs/README.md):
+
+- [Your first gate](docs/getting-started/first-gate.md): install, register the hook, run `/kvgate`, read the verdict
+- [Choose a target](docs/targets/choose-a-target.md): working diff, path, branch, range, commit, or `full`
+- [The guard hook](docs/safety/guard-hook.md): what is allowed and blocked, the self-test, what to do when a safe command is blocked
+
+Release notes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Contributing
+Run the hook self-test before sending changes:
+
+```bash
+bash .claude/hooks/test-kvgate-guard.sh
+```
+
+CI runs it on every push to `main` and every pull request, together with `skills-ref validate`, a check that `version` in `SKILL.md` matches the top of [CHANGELOG.md](CHANGELOG.md), and a scan for em dashes, en dashes, ellipsis characters, and curly quotes. Every docs page comes as `name.md` and `name.id.md`.
+
+Wrong verdicts, false or missed findings, safe commands blocked by the hook, and ideas go in [issues](https://github.com/karsawave/kvgate/issues/new/choose).
 
 ## License
 [MIT](LICENSE) © 2026 Roma

@@ -1,0 +1,67 @@
+name: Wrong verdict or false finding
+description: kvgate gave the wrong verdict, reported a non-issue, missed a real one, or the guard hook blocked a safe command
+labels: ["finding"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bahasa Indonesia juga boleh.
+        Remove secrets, tokens, and private code you cannot share from anything you paste.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong
+      options:
+        - Wrong verdict
+        - False finding (not a real problem)
+        - Missed finding (a real problem was not reported)
+        - Guard hook blocked a safe command
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: How you started the audit.
+      placeholder: /kvgate main
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: kvgate version
+      description: "`version` in .agents/skills/kvgate/SKILL.md"
+      placeholder: 3.2.1
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you run it
+      options:
+        - Claude Code, project install (.agents + .claude)
+        - Claude Code, global install (install-global.sh)
+        - Through kwav (/kwav gate)
+        - Another AI agent (say which below)
+    validations:
+      required: true
+  - type: input
+    id: stack
+    attributes:
+      label: Stack
+      placeholder: Laravel 11, PHP 8.3
+  - type: textarea
+    id: report
+    attributes:
+      label: The finding, verdict, or blocked command
+      description: Paste the part of the report, or the full "Diblokir oleh kvgate-guard" message with the command.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is wrong
+      description: For example, the input is validated in middleware at a given file and line, or the blocked command does not write anything.
+    validations:
+      required: true
