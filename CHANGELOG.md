@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.0 (2026-12-21)
+
+- Tutorials in `docs/` (English and Indonesian): first gate, choosing a target, the guard hook.
+- CI on every push and pull request: hook self-test, `skills-ref validate`, version matches this changelog, banned typography scan.
+- Issue forms for wrong verdicts, false or missed findings, blocked safe commands, and ideas.
+- This changelog, and README badges, documentation, and contributing sections.
+- Reports mark empty categories with `-` instead of an em dash.
+
 ## 3.2.1 (2026-12-21)
 
 Fixes five guard gaps that `/kvgate full` found in this repo.

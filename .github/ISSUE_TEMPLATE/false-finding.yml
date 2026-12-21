@@ -31,7 +31,7 @@ body:
     attributes:
       label: kvgate version
       description: "`version` in .agents/skills/kvgate/SKILL.md"
-      placeholder: 3.2.1
+      placeholder: 3.3.0
     validations:
       required: true
   - type: dropdown
