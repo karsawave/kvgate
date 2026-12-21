@@ -119,6 +119,16 @@ deny "$R_SECRET" 'git show HEAD:config/.ENV'
 deny "$R_SECRET" 'git show HEAD:.env.development'
 deny "$R_SECRET" 'git show HEAD:.npmrc'
 deny "$R_SECRET" 'git blame .git-credentials'
+# Celah dari /kvgate full (3.2.1).
+deny "rubocop"   'bundle exec rubocop -Da app'
+deny "rubocop"   'bundle exec rubocop -DA app'
+deny "rubocop"   'bundle exec rubocop -Do out.txt'
+deny "$R_FLAG"   'mypy --install-types --non-interactive .'
+deny "--env"     'php artisan test --env=production'
+deny "--env"     'php artisan test --env production'
+allow 'php artisan test --env=testing'
+allow 'bundle exec rubocop -D app'
+allow 'bundle exec rubocop --only Style/StringLiterals app'
 
 echo "== Read/Grep ke file secret =="
 tool_run() { # tool_run <agent_type> <json tool_input> <tool>
@@ -140,6 +150,18 @@ tallow Read '{"file_path":"/repo/.env.example"}'
 tallow Read '{"file_path":"/repo/src/app.php"}'
 tallow Grep '{"pattern":"TODO","path":"/repo/src"}'
 tallow Glob '{"pattern":"**/.env"}'
+# Celah dari /kvgate full (3.2.1).
+tdenyr() { tool_run kvgate-auditor "$3" "$2"   # tdenyr <alasan> <tool> <json>
+  if [ "$got" = 2 ] && [[ "$err" == *"$1"* ]]; then echo "ok    deny   $2 $3"; else echo "FAIL  deny   $2 $3 (exit=$got, ingin '$1': ${err%%$'\n'*})"; fail=1; fi; }
+tdeny  Read '{"file_path":"D:\\repo\\.env::$DATA"}'
+tdeny  Read '{"file_path":"/repo/.env:stream"}'
+tdeny  Read '{"file_path":"/repo/.env "}'
+tdeny  Read '{"file_path":"/repo/.env."}'
+tdenyr "mode content" Grep '{"pattern":"PRIVATE KEY","path":"/repo","output_mode":"content"}'
+tdenyr "mode content" Grep '{"pattern":"PRIVATE KEY","output_mode":"content"}'
+tallow Grep '{"pattern":"PRIVATE KEY","path":"/repo"}'
+tallow Grep '{"pattern":"PRIVATE KEY","path":"/repo","output_mode":"files_with_matches"}'
+tallow Grep "{\"pattern\":\"TODO\",\"path\":\"$hook\",\"output_mode\":\"content\"}"
 tool_run main '{"file_path":"/repo/.env"}' Read
 if [ "$got" = 0 ]; then echo "ok    main   Read .env tidak diawasi"; else echo "FAIL  main   Read exit=$got"; fail=1; fi
 

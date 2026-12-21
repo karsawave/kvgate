@@ -20,12 +20,12 @@ printf '%s' "$input" | grep -Eq '"agent_type"[[:space:]]*:[[:space:]]*"kvgate-au
 
 # Parse sekali: tool, command, path, glob dipisah NUL (aman untuk baris baru di command).
 if command -v jq >/dev/null 2>&1; then
-  parse() { jq -j '[.tool_name, .tool_input.command, (.tool_input.file_path // .tool_input.path), .tool_input.glob]
+  parse() { jq -j '[.tool_name, .tool_input.command, (.tool_input.file_path // .tool_input.path), .tool_input.glob, .tool_input.output_mode]
     | map((. // "") | tostring + "\u0000") | add' 2>/dev/null; }
 elif command -v python3 >/dev/null 2>&1; then
   parse() { python3 -c 'import json,sys
 d=json.load(sys.stdin); t=d.get("tool_input") or {}
-v=[d.get("tool_name"), t.get("command"), t.get("file_path") or t.get("path"), t.get("glob")]
+v=[d.get("tool_name"), t.get("command"), t.get("file_path") or t.get("path"), t.get("glob"), t.get("output_mode")]
 sys.stdout.write("".join(str(x or "")+"\0" for x in v))' 2>/dev/null; }
 else
   echo "kvgate-guard: jq/python3 tidak tersedia; Bash diblokir (fail-closed)." >&2
@@ -33,7 +33,7 @@ else
 fi
 fields=()
 while IFS= read -r -d '' f; do fields+=("$f"); done < <(printf '%s' "$input" | parse)
-tool="${fields[0]:-}"; cmd="${fields[1]:-}"; fpath="${fields[2]:-}"; fglob="${fields[3]:-}"
+tool="${fields[0]:-}"; cmd="${fields[1]:-}"; fpath="${fields[2]:-}"; fglob="${fields[3]:-}"; fmode="${fields[4]:-}"
 
 block() {
   echo "Diblokir oleh kvgate-guard (read-only): $1" >&2
@@ -61,10 +61,20 @@ is_secret() {
 case "$tool" in
   Read|Grep)
     if [ -n "$fpath" ]; then
-      base="${fpath##*[:/\\=]}"; base="${base,,}"
+      # Nama file = segmen terakhir. Buang alternate data stream NTFS (`.env::$DATA`,
+      # `.env:stream`) dan spasi/titik di akhir yang diabaikan Windows (`.env `, `.env.`).
+      base="${fpath##*[/\\]}"; base="${base%%:*}"; base="${base,,}"
+      while [[ "$base" == *[\ .] && "$base" != . && "$base" != .. ]]; do base="${base%?}"; done
       is_secret "$base" && { cmd="$tool $fpath"; block "path menunjuk file secret ($base)"; }
     elif [ "$tool" = "Read" ]; then
       block "input hook tidak bisa diparse"
+    fi
+    # Grep mode content pada folder (atau tanpa path) bisa mencetak isi file secret yang
+    # tidak di-gitignore. Di folder hanya boleh daftar file/jumlah; isi dibaca lewat Read
+    # per file, yang diperiksa di atas. Path yang bukan file biasa dianggap folder.
+    if [ "$tool" = "Grep" ] && [ "$fmode" = "content" ] && ! [ -f "$fpath" ]; then
+      cmd="Grep content ${fpath:-.}"
+      block "Grep mode content hanya untuk satu file; di folder pakai files_with_matches lalu Read"
     fi
     # Pola glob Grep yang mengarah ke file secret (mis. `.env*`, `*.pem`).
     g="${fglob,,}"
@@ -185,7 +195,7 @@ esac
 # Awalan flag panjang yang menulis file/menjalankan skrip, TANPA peka huruf
 # (mis. --outputFile, --generateCpuProfile, --coverage.enabled, --write-locks,
 # --init-script, --migrate-configuration, --recreate-databases, --export-coverage, --debug).
-printf '%s' "$check" | grep -Eiq -- '(^| )--(out|write|init|coverage|cov|generate|migrate|recreate|export|fix|update|save|report|log|junit|baseline|snapshot|debug|basetemp|pastebin|diag|results-dir)[^ ]*' \
+printf '%s' "$check" | grep -Eiq -- '(^| )--(out|write|init|install|coverage|cov|generate|migrate|recreate|export|fix|update|save|report|log|junit|baseline|snapshot|debug|basetemp|pastebin|diag|results-dir)[^ ]*' \
   && block "flag/subkomando yang menulis file atau mengubah dependency"
 # dotnet test: alias pendek -l (logger), -d (diag), -r (results dir), -o (output).
 printf '%s' "$check" | grep -Eq -- '^dotnet test( .*)? -(l|d|r|o)( |=|$)' \
@@ -194,7 +204,18 @@ printf '%s' "$check" | grep -Eq -- '^dotnet test( .*)? -(l|d|r|o)( |=|$)' \
 printf '%s' "$check" | grep -Eq -- '^GOPROXY=off go test( .*)? -c( |=|$)' && block "go test -c menulis binary"
 # Subkomando `npm audit` wajib tanpa `fix`; ditangani denylist (`fix`).
 printf '%s' "$check" | grep -Eq -- "$deny" && block "flag/subkomando yang menulis file atau mengubah dependency"
-# RuboCop `-x` = fix-layout (di tool lain `-x` aman, mis. pytest -x).
-printf '%s' "$check" | grep -Eq -- '^bundle exec rubocop( .*)? -[a-zA-Z]*x' && block "rubocop -x mengubah file"
+# RuboCop menerima flag pendek gabungan (`-Da`, `-DA`, `-Do file`): -x/-a/-A mengubah
+# source, -o menulis file. Di tool lain huruf ini aman (mis. pytest -x).
+printf '%s' "$check" | grep -Eq -- '^bundle exec rubocop( .*)? -[a-zA-Z]*[xaAo]' && block "rubocop -x/-a/-A/-o mengubah atau menulis file"
+# `php artisan test --env=<x>` memakai .env.<x>; selain testing bisa menyentuh DB production.
+case "$check" in
+  'php artisan test'*)
+    for tok in $check; do
+      case "$tok" in
+        --env=testing) ;;
+        --env|--env=*) block "php artisan test --env hanya boleh --env=testing" ;;
+      esac
+    done ;;
+esac
 
 exit 0
