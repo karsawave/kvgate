@@ -202,4 +202,4 @@ CI runs it on every push to `main` and every pull request, together with `skills
 Wrong verdicts, false or missed findings, safe commands blocked by the hook, and ideas go in [issues](https://github.com/karsawave/kvgate/issues/new/choose).
 
 ## License
-[MIT](LICENSE) © 2026 Roma
+[MIT](LICENSE)

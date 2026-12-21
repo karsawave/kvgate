@@ -200,4 +200,4 @@ CI menjalankannya di setiap push ke `main` dan setiap pull request, bersama `ski
 Verdict yang salah, temuan palsu atau terlewat, perintah aman yang diblokir hook, dan ide bisa dikirim lewat [issues](https://github.com/karsawave/kvgate/issues/new/choose).
 
 ## Lisensi
-[MIT](LICENSE) © 2026 Roma
+[MIT](LICENSE)
