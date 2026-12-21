@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.3.1 (2026-12-21)
+
+- Social preview image for the repository (`.github/social-preview.png`).
+- README: license line matches kwav and GuShot.
+
 ## 3.3.0 (2026-12-21)
 
 - Tutorials in `docs/` (English and Indonesian): first gate, choosing a target, the guard hook.
