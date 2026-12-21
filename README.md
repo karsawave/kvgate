@@ -46,7 +46,7 @@ It follows the open [Agent Skills](https://agentskills.io/specification) format,
 ├── agents/kvgate-auditor.md    # Subagent limited to Read, Grep, Glob, Bash
 ├── hooks/kvgate-guard.sh       # PreToolUse hook that blocks write/install commands
 ├── hooks/test-kvgate-guard.sh  # Regression tests for the hook
-└── settings.json               # Registers the hook, denies reading secret files
+└── settings.json               # Registers the hook (Bash, Read, Grep), denies reading secret files
 ```
 
 ## Installation
@@ -74,6 +74,30 @@ cp -r .agents/skills/kvgate /path/to/project/.github/skills/
 Copy both `.agents/` and `.claude/` into your project root. This adds the `/kvgate` slash command, the isolated `kvgate-auditor` subagent, and the guard hook.
 
 Requirements: `git`, `bash`, and `jq` (or `python3`) for the hook. On Windows, run Claude Code from Git Bash or WSL.
+
+### Claude Code, every project (global install)
+Installs kvgate once for all projects, into `~/.claude/skills`, `~/.claude/agents`, and `~/.claude/hooks`:
+
+```bash
+bash install-global.sh
+```
+
+Then add the hook to `~/.claude/settings.json` (merge with any `hooks` you already have):
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep",
+        "hooks": [{ "type": "command", "command": "bash \"$HOME/.claude/hooks/kvgate-guard.sh\"" }]
+      }
+    ]
+  }
+}
+```
+
+The hook acts only on the `kvgate-auditor` subagent, so your normal sessions keep full access, including reading `.env` when you ask. Run `install-global.sh` again after every update.
 
 ### Validate the skill (optional)
 ```bash
@@ -127,7 +151,7 @@ The report format is defined in `.agents/skills/kvgate/references/report.md` and
 | Instructions in `SKILL.md` + `references/safety.md` | ✅ | ✅ |
 | Isolated subagent with no Write/Edit tools | ✅ | depends on tool |
 | `kvgate-guard` hook blocking write/install/chained commands | ✅ | ❌ |
-| Deny rules for secret files | ✅ | use your tool's ignore/permission settings |
+| Secret files blocked for Read/Grep (hook, auditor only) and by deny rules (project install) | ✅ | use your tool's ignore/permission settings |
 
 In tools without hooks, read-only behavior relies on the agent following instructions. Run audits in a sandbox or in a read-only or ask-before-acting permission mode where possible.
 

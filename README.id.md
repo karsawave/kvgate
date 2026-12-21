@@ -46,7 +46,7 @@ Skill ini mengikuti format terbuka [Agent Skills](https://agentskills.io/specifi
 ├── agents/kvgate-auditor.md    # Subagent yang dibatasi ke Read, Grep, Glob, Bash
 ├── hooks/kvgate-guard.sh       # Hook PreToolUse yang memblokir perintah tulis/instal
 ├── hooks/test-kvgate-guard.sh  # Test regresi untuk hook
-└── settings.json               # Mendaftarkan hook, menolak pembacaan file secret
+└── settings.json               # Mendaftarkan hook (Bash, Read, Grep), menolak pembacaan file secret
 ```
 
 ## Instalasi
@@ -74,6 +74,30 @@ cp -r .agents/skills/kvgate /path/ke/project/.github/skills/
 Salin `.agents/` dan `.claude/` ke root project. Ini menambahkan perintah `/kvgate`, subagent `kvgate-auditor` yang terisolasi, dan hook penjaga.
 
 Kebutuhan: `git`, `bash`, dan `jq` (atau `python3`) untuk hook. Di Windows, jalankan Claude Code dari Git Bash atau WSL.
+
+### Claude Code, semua project (instalasi global)
+Pasang kvgate sekali untuk semua project, ke `~/.claude/skills`, `~/.claude/agents`, dan `~/.claude/hooks`:
+
+```bash
+bash install-global.sh
+```
+
+Lalu tambahkan hook ke `~/.claude/settings.json` (gabungkan dengan `hooks` yang sudah ada):
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep",
+        "hooks": [{ "type": "command", "command": "bash \"$HOME/.claude/hooks/kvgate-guard.sh\"" }]
+      }
+    ]
+  }
+}
+```
+
+Hook hanya bekerja untuk subagent `kvgate-auditor`, jadi sesi biasa kamu tetap punya akses penuh, termasuk membaca `.env` saat kamu memintanya. Jalankan ulang `install-global.sh` setiap kali update.
 
 ### Validasi skill (opsional)
 ```bash
@@ -125,7 +149,7 @@ Format laporan ada di `.agents/skills/kvgate/references/report.md`. Untuk lapora
 | Instruksi di `SKILL.md` + `references/safety.md` | ✅ | ✅ |
 | Subagent terisolasi tanpa tool Write/Edit | ✅ | tergantung tool |
 | Hook `kvgate-guard` yang memblokir perintah tulis/instal/berantai | ✅ | ❌ |
-| Deny rule untuk file secret | ✅ | pakai pengaturan ignore/izin di tool kamu |
+| File secret diblokir untuk Read/Grep (hook, khusus auditor) dan oleh deny rule (instalasi project) | ✅ | pakai pengaturan ignore/izin di tool kamu |
 
 Di tool tanpa hook, perilaku read-only hanya bergantung pada kepatuhan agent terhadap instruksi. Jika bisa, jalankan audit di sandbox atau dengan mode izin read-only / minta konfirmasi sebelum bertindak.
 

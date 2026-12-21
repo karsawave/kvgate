@@ -120,6 +120,29 @@ deny "$R_SECRET" 'git show HEAD:.env.development'
 deny "$R_SECRET" 'git show HEAD:.npmrc'
 deny "$R_SECRET" 'git blame .git-credentials'
 
+echo "== Read/Grep ke file secret =="
+tool_run() { # tool_run <agent_type> <json tool_input> <tool>
+  err="$(printf '{"agent_type":"%s","tool_name":"%s","tool_input":%s}' "$1" "$3" "$2" | bash "$hook" 2>&1 >/dev/null)"
+  got=$?
+}
+tdeny() { tool_run kvgate-auditor "$2" "$1"
+  if [ "$got" = 2 ] && [[ "$err" == *"secret"* ]]; then echo "ok    deny   $1 $2"; else echo "FAIL  deny   $1 $2 (exit=$got)"; fail=1; fi; }
+tallow() { tool_run kvgate-auditor "$2" "$1"
+  if [ "$got" = 0 ]; then echo "ok    allow  $1 $2"; else echo "FAIL  allow  $1 $2 (exit=$got: ${err%%$'
+'*})"; fail=1; fi; }
+tdeny  Read '{"file_path":"/repo/.env"}'
+tdeny  Read '{"file_path":"D:\\repo\\config\\.ENV.production"}'
+tdeny  Read '{"file_path":"/repo/certs/server.pem"}'
+tdeny  Grep '{"pattern":"KEY","path":"/repo/.env"}'
+tdeny  Grep '{"pattern":"KEY","glob":".env*"}'
+tdeny  Grep '{"pattern":"x","glob":"**/*.pem"}'
+tallow Read '{"file_path":"/repo/.env.example"}'
+tallow Read '{"file_path":"/repo/src/app.php"}'
+tallow Grep '{"pattern":"TODO","path":"/repo/src"}'
+tallow Glob '{"pattern":"**/.env"}'
+tool_run main '{"file_path":"/repo/.env"}' Read
+if [ "$got" = 0 ]; then echo "ok    main   Read .env tidak diawasi"; else echo "FAIL  main   Read exit=$got"; fail=1; fi
+
 echo "== sesi utama tidak diawasi =="
 hook_run main 'npx --no-install eslint --fix .'
 if [ "$got" = 0 ]; then echo "ok    main   tidak diawasi"; else echo "FAIL  main   exit=$got"; fail=1; fi
