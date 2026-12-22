@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Repository layout matches kwav and GuShot: `skills/kvgate/`, `agents/`, `hooks/`, and `claude-code/` replace `.agents/` and `.claude/`. If you symlinked `.agents/skills/kvgate` from a clone, point the link at `skills/kvgate`.
+- `install.sh` replaces `install-global.sh`. New `--project <dir>` installs kvgate in one project instead of copying folders by hand. The global install writes the same files as before.
+- CI tests the installer. Releases are published by a workflow with `kvgate.skill` attached.
+- `AGENTS.md` and `CLAUDE.md` for contributors.
+
 ## 3.3.1 (2026-12-21)
 
 - Social preview image for the repository (`.github/social-preview.png`).

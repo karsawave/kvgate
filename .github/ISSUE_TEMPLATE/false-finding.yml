@@ -30,7 +30,7 @@ body:
     id: version
     attributes:
       label: kvgate version
-      description: "`version` in .agents/skills/kvgate/SKILL.md"
+      description: "`version` in skills/kvgate/SKILL.md"
       placeholder: 3.3.1
     validations:
       required: true
@@ -39,8 +39,8 @@ body:
     attributes:
       label: How do you run it
       options:
-        - Claude Code, project install (.agents + .claude)
-        - Claude Code, global install (install-global.sh)
+        - Claude Code, project install (install.sh --project)
+        - Claude Code, global install (install.sh)
         - Through kwav (/kwav gate)
         - Another AI agent (say which below)
     validations:

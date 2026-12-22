@@ -2,7 +2,7 @@
 
 [English](choose-a-target.md) · **Bahasa Indonesia**
 
-`/kvgate` menerima satu argumen yang menentukan apa yang diaudit. Halaman ini mendaftar setiap target, perintah git yang dipakai kvgate, dan kapan target itu cocok. Aturannya diambil dari [references/scope.md](../../.agents/skills/kvgate/references/scope.md).
+`/kvgate` menerima satu argumen yang menentukan apa yang diaudit. Halaman ini mendaftar setiap target, perintah git yang dipakai kvgate, dan kapan target itu cocok. Aturannya diambil dari [references/scope.md](../../skills/kvgate/references/scope.md).
 
 ## Daftar target
 

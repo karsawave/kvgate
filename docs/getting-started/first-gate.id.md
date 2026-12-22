@@ -6,7 +6,7 @@ Di tutorial ini kamu memasang kvgate sekali untuk semua project di Claude Code, 
 
 ```mermaid
 flowchart LR
-    A[install-global.sh] --> B[Daftarkan hook] --> C["/kvgate"] --> D[Baca verdict]
+    A[install.sh] --> B[Daftarkan hook] --> C["/kvgate"] --> D[Baca verdict]
 ```
 
 ## Sebelum mulai
@@ -15,14 +15,14 @@ flowchart LR
 - `git`, `bash`, dan `jq` atau `python3` (hook butuh salah satunya).
 - Repo sudah di-clone: `git clone https://github.com/karsawave/kvgate.git`
 
-Kalau kvgate cukup dipakai di satu project, salin saja `.agents/` dan `.claude/` ke root project itu. `.claude/settings.json` di project sudah mendaftarkan hook, jadi langkah 2 bisa dilewati.
+Kalau kvgate cukup dipakai di satu project, jalankan `bash install.sh --project <folder-project>`. `.claude/settings.json` di project sudah mendaftarkan hook, jadi langkah 2 bisa dilewati.
 
 ## Langkah 1: pasang
 
 Dari root repo kvgate:
 
 ```bash
-bash install-global.sh
+bash install.sh
 ```
 
 Script ini menyalin skill, subagent `kvgate-auditor`, dan hook ke `~/.claude/skills`, `~/.claude/agents`, dan `~/.claude/hooks` (atau ke `$CLAUDE_CONFIG_DIR` kalau diisi). Jalankan ulang setiap kali update.

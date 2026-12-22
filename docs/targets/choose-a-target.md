@@ -2,7 +2,7 @@
 
 **English** · [Bahasa Indonesia](choose-a-target.id.md)
 
-`/kvgate` takes one argument that says what to audit. This page lists each target, the git command kvgate uses for it, and when to pick it. The rules come from [references/scope.md](../../.agents/skills/kvgate/references/scope.md).
+`/kvgate` takes one argument that says what to audit. This page lists each target, the git command kvgate uses for it, and when to pick it. The rules come from [references/scope.md](../../skills/kvgate/references/scope.md).
 
 ## The targets
 
