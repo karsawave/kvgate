@@ -1,6 +1,7 @@
 # kvgate
 
 [![check](https://github.com/karsawave/kvgate/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvgate/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/karsawave/kvgate)](https://github.com/karsawave/kvgate/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **English** · [Bahasa Indonesia](README.id.md)
