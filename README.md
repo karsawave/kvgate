@@ -1,23 +1,19 @@
-# kvgate · Karsa Wave Gate
-
-A read-only audit gate for code before it merges or deploys.
-
-**English** | [Bahasa Indonesia](README.id.md)
+# kvgate
 
 [![check](https://github.com/karsawave/kvgate/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvgate/actions/workflows/check.yml)
-[![version](https://img.shields.io/github/v/tag/karsawave/kvgate?label=version&sort=semver)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-blue)](https://agentskills.io/specification)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-kvgate is a strict, read-only code audit skill for AI coding agents. Run it with `/kvgate`. It reviews your changes (or the whole repo) for security, logic bugs, data integrity, performance, test quality, dependencies, and production readiness, then gives one verdict: **BLOCK**, **FIX BEFORE MERGE**, or **OK WITH NOTES**.
+**English** · [Bahasa Indonesia](README.id.md)
+
+kvgate (Karsa Wave Gate) is a strict, read-only code audit skill for AI coding agents. Run it with `/kvgate`. It reviews your changes (or the whole repo) for security, logic bugs, data integrity, performance, test quality, dependencies, and production readiness, then gives one verdict: **BLOCK**, **FIX BEFORE MERGE**, or **OK WITH NOTES**.
 
 It follows the open [Agent Skills](https://agentskills.io/specification) format, so it works with any AI builder that supports skills (Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor, and others).
 
-> The audit report is in Indonesian by default. To get it in English, see [Changing the report language](#changing-the-report-language).
+The audit report is in Indonesian by default. To get it in English, see [Changing the report language](#changing-the-report-language).
 
 ## Contents
+
 - [Features](#features)
-- [Repository layout](#repository-layout)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Example output](#example-output)
@@ -26,9 +22,9 @@ It follows the open [Agent Skills](https://agentskills.io/specification) format,
 - [Limitations](#limitations)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
-- [License](#license)
 
 ## Features
+
 - **Any language:** PHP, JS/TS, Python, Dart/Flutter, Go, Rust, Java/Kotlin, C#, Ruby, Swift, Elixir, SQL, Docker/CI.
 - **7 audit areas:** logic and edge cases, data integrity, security (OWASP Top 10 + API), performance, test quality, dependencies and supply chain, production readiness.
 - **Evidence-based findings:** every finding has `file:line`, a concrete failure scenario, a `CONFIRMED`/`PLAUSIBLE` status, and a 1-2 line fix direction.
@@ -36,21 +32,10 @@ It follows the open [Agent Skills](https://agentskills.io/specification) format,
 - **Read-only:** never edits files, never installs dependencies, never reads secrets.
 - **Progressive disclosure:** a short `SKILL.md`, with details loaded from `references/` only when needed.
 
-## Repository layout
-```
-skills/kvgate/                  # The portable skill (works in any tool)
-  SKILL.md                      # Workflow, finding rules, verdict
-  references/                   # scope, safety, checklist, report format
-agents/kvgate-auditor.md        # Subagent limited to Read, Grep, Glob, Bash
-hooks/                          # kvgate-guard.sh and its self-test
-claude-code/                    # Claude Code frontmatter and settings
-install.sh                      # Installs all of it for Claude Code
-docs/                           # Tutorials
-```
-
 ## Installation
 
 ### Any AI builder
+
 Copy or symlink `skills/kvgate/` into the skills folder your tool reads:
 
 | Tool | Project skills folder |
@@ -80,6 +65,7 @@ This adds the `/kvgate` slash command, the isolated `kvgate-auditor` subagent, a
 Requirements: `git`, `bash`, and `jq` (or `python3`) for the hook. On Windows, run Claude Code from Git Bash or WSL.
 
 ### Claude Code, every project
+
 Installs kvgate once for all projects, into `~/.claude/skills`, `~/.claude/agents`, and `~/.claude/hooks`:
 
 ```bash
@@ -104,6 +90,7 @@ Then add the hook to `~/.claude/settings.json` (merge with any `hooks` you alrea
 The hook acts only on the `kvgate-auditor` subagent, so your normal sessions keep full access, including reading `.env` when you ask. Run `install.sh` again after every update.
 
 ### Validate the skill (optional)
+
 Install the `skills-ref` validator from the [agentskills](https://github.com/agentskills/agentskills) repo, then run it. CI does the same with a pinned commit (see `.github/workflows/check.yml`).
 
 ```bash
@@ -114,6 +101,7 @@ skills-ref validate skills/kvgate
 ## Usage
 
 ### Claude Code
+
 | Command | What gets audited |
 |---|---|
 | `/kvgate` | Working changes: `git diff HEAD` + untracked files |
@@ -126,6 +114,7 @@ skills-ref validate skills/kvgate
 Claude can also start kvgate on its own when you ask for a code review or a merge check, and [kwav](https://github.com/karsawave/kwav) runs it through `/kwav gate` (Indonesian alias `/kwav gerbang`). The `kvgate-auditor` subagent and the guard hook apply either way.
 
 ### Other agents
+
 Ask in plain language. The skill's description tells the agent when to load it:
 
 - "Audit my current changes."
@@ -134,11 +123,13 @@ Ask in plain language. The skill's description tells the agent when to load it:
 - "Check commit a1b2c3d for bugs."
 
 ### Changing the report language
+
 The report format is defined in `skills/kvgate/references/report.md` and is in Indonesian by default. To get English reports, either:
 - add "write the report in English" to your request, or
 - change the first line of `report.md` to require English and translate its headings.
 
 ## Example output
+
 ```markdown
 **Verdict:** BLOCK
 **Scope:** diff mode - git diff HEAD (3 files)
@@ -153,6 +144,7 @@ The report format is defined in `skills/kvgate/references/report.md` and is in I
 ```
 
 ## Safety model
+
 | Layer | Claude Code | Other tools |
 |---|---|---|
 | Instructions in `SKILL.md` + `references/safety.md` | yes | yes |
@@ -163,6 +155,7 @@ The report format is defined in `skills/kvgate/references/report.md` and is in I
 In tools without hooks, read-only behavior relies on the agent following instructions. Run audits in a sandbox or in a read-only or ask-before-acting permission mode where possible.
 
 ### Guarantee limits
+
 The `kvgate-guard` hook is a best-effort filter, not a sandbox. It combines a command allowlist with a denylist of write/exec flags. Tools have many flags, so new bypasses can appear. Known gaps:
 - It cannot stop `git show <commit>` or `git log -p` from printing a secret file that is already committed. The skill tells the agent to report such files without quoting them.
 - It only activates when the hook input carries `agent_type: "kvgate-auditor"` (Claude Code 2.1.x). Without that field, only the narrow `allowed-tools` and the Write/Edit-free subagent remain.
@@ -171,6 +164,7 @@ The `kvgate-guard` hook is a best-effort filter, not a sandbox. It combines a co
 For untrusted code, run the audit inside a container or VM with no secrets and no write access to anything you care about. Run `bash hooks/test-kvgate-guard.sh` after every hook change.
 
 ## Customization
+
 - **Add a test/analyzer command:** update the table in `references/safety.md`, the `allowed-tools` list in `claude-code/skill-frontmatter.md`, and the `allowed` regex in `hooks/kvgate-guard.sh`.
 - **Add language checks:** extend `references/checklist.md`.
 - **Test the hook** (run after every change to `kvgate-guard.sh`; add a case for each new rule):
@@ -179,12 +173,14 @@ For untrusted code, run the audit inside a container or VM with no secrets and n
   ```
 
 ## Limitations
+
 - Tests and linters execute project code (`conftest.py`, PHPUnit bootstrap, ESLint/Jest config, `build.rs`). Audit untrusted code inside a container or sandbox.
 - Tests that touch a database run only when the test config clearly uses a separate database.
 - Dependencies are never downloaded. Tools that need missing dependencies are skipped and listed under limitations in the report.
 - An AI audit does not prove code is bug-free. Keep CI, human code review, and production monitoring in place.
 
 ## Documentation
+
 Step-by-step tutorials are in [docs/](docs/README.md):
 
 - [Your first gate](docs/getting-started/first-gate.md): install, register the hook, run `/kvgate`, read the verdict
@@ -194,6 +190,18 @@ Step-by-step tutorials are in [docs/](docs/README.md):
 Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
+
+```
+skills/kvgate/                  # The portable skill (works in any tool)
+  SKILL.md                      # Workflow, finding rules, verdict
+  references/                   # scope, safety, checklist, report format
+agents/kvgate-auditor.md        # Subagent limited to Read, Grep, Glob, Bash
+hooks/                          # kvgate-guard.sh and its self-test
+claude-code/                    # Claude Code frontmatter and settings
+install.sh                      # Installs all of it for Claude Code
+docs/                           # Tutorials
+```
+
 Run the hook self-test before sending changes:
 
 ```bash
@@ -205,4 +213,5 @@ CI runs it on every push to `main` and every pull request, together with `skills
 Wrong verdicts, false or missed findings, safe commands blocked by the hook, and ideas go in [issues](https://github.com/karsawave/kvgate/issues/new/choose).
 
 ## License
+
 [MIT](LICENSE)
