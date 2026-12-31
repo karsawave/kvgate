@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.4.1 (2026-12-31)
 
 - `SKILL.md` names the repository
 - README: "Related skills" lists the other skills of the family
