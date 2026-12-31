@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README: "Related skills" lists kvarti, for articles
+
 ## 3.4.1 (2026-12-31)
 
 - `SKILL.md` names the repository
