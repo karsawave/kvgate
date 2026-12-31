@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `SKILL.md` names the repository
+- README: "Related skills" lists the other skills of the family
+
 ## 3.4.0 (2026-12-31)
 
 - The skill description focuses on changes and merge or deploy verdicts. For a full project audit it prefers a project audit skill such as kwav when one is installed. `/kvgate full` works as before.

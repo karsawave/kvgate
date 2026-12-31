@@ -22,6 +22,7 @@ Laporan audit ditulis dalam Bahasa Indonesia secara default. Untuk laporan berba
 - [Kustomisasi](#kustomisasi)
 - [Keterbatasan](#keterbatasan)
 - [Dokumentasi](#dokumentasi)
+- [Skill terkait](#skill-terkait)
 - [Berkontribusi](#berkontribusi)
 
 ## Fitur
@@ -189,6 +190,18 @@ Tutorial langkah demi langkah ada di [docs/](docs/README.id.md):
 - [Hook penjaga](docs/safety/guard-hook.id.md): apa yang diizinkan dan diblokir, self-test, langkah saat perintah aman diblokir
 
 Catatan rilis ada di [CHANGELOG.md](CHANGELOG.md) (bahasa Inggris).
+
+## Skill terkait
+
+kvgate bisa dipakai sendiri. Skill lain dari keluarga yang sama ini opsional, masing-masing di repo sendiri:
+
+| Skill | Kegunaan |
+|---|---|
+| [kwav](https://github.com/karsawave/kwav) | Mengaudit seluruh proyek atau satu bidang, lalu menyimpan laporan |
+| [kvemo](https://github.com/karsawave/kvemo) | Riwayat temuan audit: terbuka, diperbaiki, muncul lagi |
+| [kvmap](https://github.com/karsawave/kvmap) | Apa saja yang terkena perubahan sebuah fungsi atau file |
+| [GuShot](https://github.com/karsawave/gushot) | Screenshot untuk buku panduan |
+| [kvidi](https://github.com/karsawave/kvidi) | Video, demo aplikasi, dan tutorial |
 
 ## Berkontribusi
 
