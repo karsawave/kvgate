@@ -4,6 +4,7 @@ This repo is one Agent Skill: `skills/kvgate/` (see its `SKILL.md`). To audit co
 
 Working on kvgate itself:
 
+- This skill must work on its own and when any agent or skill calls it. kwav is one caller, never a requirement: do not make a step depend on kwav being installed, on its files, or on another skill. Anything from another skill is optional input with a fallback, and the subagent talks about "the caller", not kwav.
 - Portable skill: `skills/kvgate/` (the skill text and reports are Indonesian). It must pass `skills-ref validate`, so Claude Code fields go in `claude-code/skill-frontmatter.md`.
 - Subagent: `agents/kvgate-auditor.md`. Do not rename it: `hooks/kvgate-guard.sh` only acts when `agent_type` is exactly `kvgate-auditor`. This is also why the repo has no Claude Code plugin files. Before adding them, check which name a plugin subagent gets.
 - A new allowed command goes in three places: `skills/kvgate/references/safety.md`, `allowed-tools` in `claude-code/skill-frontmatter.md`, and the `allowed` regex in `hooks/kvgate-guard.sh`. Add a case to `hooks/test-kvgate-guard.sh`.
