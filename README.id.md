@@ -202,6 +202,7 @@ kvgate bisa dipakai sendiri. Skill lain dari keluarga yang sama ini opsional, ma
 | [kvmap](https://github.com/karsawave/kvmap) | Apa saja yang terkena perubahan sebuah fungsi atau file |
 | [GuShot](https://github.com/karsawave/gushot) | Screenshot untuk buku panduan |
 | [kvidi](https://github.com/karsawave/kvidi) | Video, demo aplikasi, dan tutorial |
+| [kvarti](https://github.com/karsawave/kvarti) | Artikel untuk blog atau website, dengan metadata SEO dan GEO |
 
 ## Berkontribusi
 
