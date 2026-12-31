@@ -6,6 +6,7 @@ compatibility: Butuh git dan akses shell. Tool test/analyzer stack project harus
 metadata:
   version: "3.4.0"
   author: karsawave
+  repository: https://github.com/karsawave/kvgate
   language: id
 ---
 

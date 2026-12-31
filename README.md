@@ -22,6 +22,7 @@ The audit report is in Indonesian by default. To get it in English, see [Changin
 - [Customization](#customization)
 - [Limitations](#limitations)
 - [Documentation](#documentation)
+- [Related skills](#related-skills)
 - [Contributing](#contributing)
 
 ## Features
@@ -189,6 +190,18 @@ Step-by-step tutorials are in [docs/](docs/README.md):
 - [The guard hook](docs/safety/guard-hook.md): what is allowed and blocked, the self-test, what to do when a safe command is blocked
 
 Release notes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Related skills
+
+kvgate works on its own. These skills from the same family are optional, and each has its own repo:
+
+| Skill | Use it for |
+|---|---|
+| [kwav](https://github.com/karsawave/kwav) | Audit a whole project or one area, and save a report |
+| [kvemo](https://github.com/karsawave/kvemo) | History of audit findings: open, fixed, back again |
+| [kvmap](https://github.com/karsawave/kvmap) | What a change to a function or file can touch |
+| [GuShot](https://github.com/karsawave/gushot) | Screenshots for user guides |
+| [kvidi](https://github.com/karsawave/kvidi) | Videos, app demos, and tutorials |
 
 ## Contributing
 
