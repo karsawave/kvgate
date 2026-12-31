@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The skill description focuses on changes and merge or deploy verdicts. For a full project audit it prefers a project audit skill such as kwav when one is installed. `/kvgate full` works as before.
 - Repository layout matches kwav and GuShot: `skills/kvgate/`, `agents/`, `hooks/`, and `claude-code/` replace `.agents/` and `.claude/`. If you symlinked `.agents/skills/kvgate` from a clone, point the link at `skills/kvgate`.
 - `install.sh` replaces `install-global.sh`. New `--project <dir>` installs kvgate in one project instead of copying folders by hand. The global install writes the same files as before.
 - CI tests the installer. Releases are published by a workflow with `kvgate.skill` attached.

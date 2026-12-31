@@ -1,6 +1,6 @@
 ---
 name: kvgate
-description: kvgate (Karsa Wave Gate). Audit kode read-only yang ketat untuk semua bahasa (security, logic, data integrity, performance, test quality, dependency, kesiapan production) dengan verdict BLOCK / FIX BEFORE MERGE / OK WITH NOTES. Gunakan saat pengguna meminta audit, code review, security review, atau cek kesiapan merge/deploy atas perubahan kerja, branch, range, commit, path, atau seluruh repo.
+description: kvgate (Karsa Wave Gate). Audit kode read-only yang ketat untuk semua bahasa (security, logic, data integrity, performance, test quality, dependency, kesiapan production) dengan verdict BLOCK / FIX BEFORE MERGE / OK WITH NOTES. Gunakan saat pengguna meminta verdict, code review, security review, audit perubahan, atau cek kesiapan merge/deploy atas perubahan kerja, branch, range, commit, path, atau seluruh repo. Untuk audit menyeluruh kondisi project dengan laporan tersimpan dan tanpa verdict, utamakan skill audit project seperti kwav kalau terpasang.
 argument-hint: "[kosong=diff kerja | full | <path> | <branch> | <a>..<b> | <commit>]"
 context: fork
 agent: kvgate-auditor
