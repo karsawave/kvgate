@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.4.0 (2026-12-31)
 
 - The skill description focuses on changes and merge or deploy verdicts. For a full project audit it prefers a project audit skill such as kwav when one is installed. `/kvgate full` works as before.
 - Repository layout matches kwav and GuShot: `skills/kvgate/`, `agents/`, `hooks/`, and `claude-code/` replace `.agents/` and `.claude/`. If you symlinked `.agents/skills/kvgate` from a clone, point the link at `skills/kvgate`.
